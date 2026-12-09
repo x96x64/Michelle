@@ -1,0 +1,24 @@
+# Dependencies
+node_modules
+
+# Build output
+build
+dist
+
+# Caches
+.npm-cache
+
+# Operating system
+.DS_Store
+
+# Logs
+*.log
+
+# Secrets and local data
+.env
+.env.*
+*.p12
+*.pem
+*.key
+*.sqlite
+*.db
