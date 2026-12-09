@@ -168,6 +168,8 @@ michelle start [--all]
 
 ## Troubleshooting
 
+`michelle status` is the first command to run. It reports the status of the server, Remote Control and Funnel. The causes below are the ones seen most often.
+
 - **The session does not appear in the app**: run `launchctl print gui/$(id -u)/local.michelle.remote-control` and read `remote-control.log`. Confirm that `claude` is trusted in Terminal and that it can be found (`scripts/claude-remote-control` looks at PATH, then `~/.nvm/versions/node/*/bin`).
 - **Authentication expired**: access tokens last 30 minutes and refresh tokens 30 days. If the refresh fails or the passphrase was changed with `--revoke-tokens`, reconnect the connector. After repeated wrong passphrases the sign-in is locked; run `michelle unlock` on the Mac.
 - **The server does not start after updating Node (nvm etc.)**: `scripts/build-app.sh` records the output of `command -v node` (or `NODE_BIN`) as `nodePath` in the app's `launcher.json`, and `scripts/install.sh` runs it. After a Node update that path no longer exists. The installer package does not have this problem, because the launcher searches for Node.js again on every start; if the search fails, set `nodePath` in `~/Library/Application Support/Michelle/launcher.json`. The launcher then writes the reason to `~/Library/Logs/Michelle/launcher.log` and stderr, shows a notification (at most once an hour) and exits with status 78. Rebuild with `scripts/build-app.sh "Michelle Code Signing"` and copy `build/Michelle.app` to `~/Applications/Michelle.app`.
