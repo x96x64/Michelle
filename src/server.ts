@@ -24,7 +24,7 @@ import {
 import { Lockout } from "./oauth/lockout.js";
 import { TokenStore } from "./oauth/tokens.js";
 import { type Dirs, resolveDirs } from "./paths.js";
-import { findExecutable, realExec, realSpawn, resolveClaude } from "./platform.js";
+import { findExecutable, realExec, realSpawn, realSpawnDetached, resolveClaude } from "./platform.js";
 import { JobManager } from "./tools/jobs.js";
 import { HttpError, readBody, sendJson } from "./util.js";
 
@@ -40,6 +40,8 @@ export function defaultDeps(): Deps {
     findExecutable: (n) => findExecutable(n),
     kill: (pid, sig) => process.kill(pid, sig),
     tailscaleExists: (p) => fs.existsSync(p),
+    spawnDetached: realSpawnDetached,
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   };
 }
 

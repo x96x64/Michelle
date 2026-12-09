@@ -44,6 +44,13 @@ export const realExec: Exec = (file, args, opts = {}) =>
 export const realSpawn: SpawnFn = (file, args, opts) =>
   spawn(file, args, { cwd: opts.cwd, env: opts.env, stdio: ["pipe", "pipe", "pipe"], detached: true });
 
+/** Start a program that must outlive the server: own process group, no stdio, unreferenced. */
+export function realSpawnDetached(file: string, args: string[]): void {
+  const child = spawn(file, args, { stdio: "ignore", detached: true });
+  child.on("error", () => undefined);
+  child.unref();
+}
+
 export const LAUNCHCTL = "/bin/launchctl";
 export const RC_LABEL = "local.michelle.remote-control";
 export const SERVER_LABEL = "local.michelle.server";

@@ -26,7 +26,7 @@
 | `~/Applications/Michelle.app` | The launcher app, with bundle identifier `local.michelle`, which receives the privacy grants. |
 | `~/Library/LaunchAgents/local.michelle.server.plist` | The server agent (`RunAtLoad`, `KeepAlive`, `ProcessType` Interactive, output to `~/Library/Logs/Michelle/`). |
 | `~/Library/LaunchAgents/local.michelle.remote-control.plist` | The Remote Control agent, with `WorkingDirectory` and `PATH` and `HOME` in its environment. |
-| `~/Library/Application Support/Michelle/config.json` | Port, public URL, allowed origins and limits. |
+| `~/Library/Application Support/Michelle/config.json` | Port, public URL, allowed origins, limits and the `chrome` launch settings. |
 | `~/Library/Application Support/Michelle/michelle.db` | SQLite database with clients, token hashes, the passphrase hash and failure records, with mode 0600. |
 | `~/Library/Logs/Michelle/` | `server.log`, `audit.log`, `remote-control.log`, `launcher.log` and `remote-control-wrapper.log`. |
 | `~/.local/bin/michelle` | Symbolic link to the command. |

@@ -17,7 +17,11 @@ export function allTools(ctx: AppCtx): ToolDef[] {
 export function createMcpServer(ctx: AppCtx, clientLabel: string): McpServer {
   const server = new McpServer(
     { name: "michelle", title: "Michelle", version: SERVER_VERSION },
-    { instructions: "Michelle gives access to files, shell, and system controls on the owner's Mac." },
+    {
+      instructions:
+        "Michelle gives access to files, shell, and system controls on the owner's Mac. " +
+        "Before using Claude in Chrome tools, call start_chrome so that Google Chrome is running.",
+    },
   );
   for (const tool of allTools(ctx)) {
     server.registerTool(

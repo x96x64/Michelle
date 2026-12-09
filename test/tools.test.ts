@@ -11,7 +11,8 @@ const EXPECTED_TOOLS = [
   "read_file", "write_file", "edit_file", "list_directory", "move_path", "copy_path", "trash_path", "download_file", "upload_file", "search_files",
   "run_command", "start_job", "get_job_output", "stop_job", "list_jobs", "claude_run", "claude_job_result",
   "remote_control_status", "remote_control_start", "remote_control_restart", "remote_control_stop",
-  "take_screenshot", "get_clipboard", "set_clipboard", "open_target", "run_osascript", "show_notification",
+  "take_screenshot", "get_clipboard", "set_clipboard", "open_target", "start_chrome",
+  "run_osascript", "show_notification",
   "system_status", "list_processes", "kill_process",
 ];
 

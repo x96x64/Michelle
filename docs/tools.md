@@ -38,11 +38,21 @@ restarting are destructive.
 
 ## Mac and Status
 
+`start_chrome` checks for a process named `Google Chrome` with `pgrep -x`. When Chrome is not running, it launches it
+and polls for up to 15 seconds. The optional `chrome` object in `config.json` sets `launch` (`"open"` by default, or
+`"direct"`), `profileDirectory` (for example `"Profile 1"`) and `appPath` (`/Applications/Google Chrome.app` by
+default). With `"open"` the tool runs `/usr/bin/open -a <appPath>` and adds `--args --profile-directory=<dir>` when a
+profile is set. With `"direct"` it starts `<appPath>/Contents/MacOS/Google Chrome` detached, in its own process group,
+so that Chrome survives a restart of the server. If `"open"` does not produce a Chrome process within the wait, the tool
+falls back once to the direct launch and reports it. The `profileDirectory` argument of the tool overrides the
+configured profile.
+
 | Tool | Purpose |
 | ---- | ------- |
 | `take_screenshot` | Capture the screen as PNG with `screencapture`. |
 | `get_clipboard`, `set_clipboard` | Read and write the clipboard. |
 | `open_target` | Open a URL or an app with `open`. |
+| `start_chrome` | Make sure Google Chrome is running (launching it if needed) before Claude in Chrome tools are used. |
 | `run_osascript` | Run AppleScript or JXA. |
 | `show_notification` | Show a notification. |
 | `system_status` | Report the battery, power, sleep prevention, whether Amphetamine is running, the network, Tailscale and Funnel, and disk use. |

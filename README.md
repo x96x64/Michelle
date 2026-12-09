@@ -19,7 +19,7 @@ Everything runs as your user. Treat the passphrase like a login to your Mac.
 - A Streamable HTTP MCP endpoint at `/mcp`, with explicit annotations on every tool.
 - OAuth 2.1 with PKCE (S256), Dynamic Client Registration and Client ID Metadata Documents, a fixed redirect URI allow list, and hashed opaque tokens with refresh rotation.
 - A passphrase sign-in page with lockout after repeated failures, and a JSON Lines audit log with redaction.
-- Tools for files, shell commands, background jobs, `claude -p` runs, Remote Control, screenshots, the clipboard, AppleScript, notifications, system status and processes.
+- Tools for files, shell commands, background jobs, `claude -p` runs, Remote Control, screenshots, the clipboard, AppleScript, notifications, starting Chrome for Claude in Chrome, system status and processes.
 - The `michelle` command for the passphrase, tokens, clients, unlocking and an emergency stop.
 - A launcher app, `Michelle.app`, so that macOS privacy permissions are granted to one named program.
 
@@ -126,7 +126,7 @@ To uninstall, run `scripts/uninstall.sh`. Each step asks first: Funnel reset, bo
 
 ## Configuration
 
-Configuration lives in `~/Library/Application Support/Michelle/config.json` (port, `publicUrl`, `trustForwardedFor`, limits). For development, set `MICHELLE_HOME=/some/dir` to keep all data and logs under that directory instead.
+Configuration lives in `~/Library/Application Support/Michelle/config.json` (port, `publicUrl`, `trustForwardedFor`, limits, `chrome`). For development, set `MICHELLE_HOME=/some/dir` to keep all data and logs under that directory instead.
 
 ### Registering the Connector
 

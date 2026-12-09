@@ -21,6 +21,7 @@ export interface Call {
 
 export class FakeMac {
   calls: Call[] = [];
+  spawned: Array<{ file: string; args: string[] }> = [];
   clipboard = "initial clipboard";
   killed: Array<{ pid: number; signal: string }> = [];
   /** Output for `pmset -g assertions`. */
@@ -30,6 +31,10 @@ export class FakeMac {
   launchctlRunning = true;
   tailscaleExists = false;
   rgOutput = "";
+  /** Whether the fake "Google Chrome" process exists. */
+  chromeRunning = false;
+  /** Run when /usr/bin/open is called with -a (a fake app launch). */
+  onOpenApp?: () => void;
 
   exec = async (file: string, args: string[], opts: { input?: string } = {}): Promise<ExecResult> => {
     const ok = (stdout = ""): ExecResult => ({ code: 0, signal: null, stdout, stderr: "" });
@@ -51,7 +56,13 @@ export class FakeMac {
         return ok(this.pmsetSettings);
       case "/fake/bin/rg":
         return ok(this.rgOutput);
+      case "/usr/bin/open":
+        if (args[0] === "-a") this.onOpenApp?.();
+        return ok();
       case "/usr/bin/pgrep":
+        if (args.join(" ") === "-x Google Chrome") {
+          return this.chromeRunning ? ok("501\n") : { code: 1, signal: null, stdout: "", stderr: "" };
+        }
         return { code: 1, signal: null, stdout: "", stderr: "" };
       case "/bin/launchctl":
         if (args[0] === "print") {
@@ -93,6 +104,8 @@ export async function startTestServer(extra: Partial<MichelleOptions> & { cimd?:
   config.trustForwardedFor = extra.trustForwardedFor ?? false;
   config.shell = ["/bin/zsh", "-lc"];
   const deps: Partial<Deps> = {
+    spawnDetached: (file, args) => void mac.spawned.push({ file, args }),
+    sleep: async () => undefined,
     exec: mac.exec,
     kill: (pid, signal) => void mac.killed.push({ pid, signal }),
     tailscaleExists: () => mac.tailscaleExists,

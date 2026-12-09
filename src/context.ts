@@ -16,6 +16,9 @@ export interface Deps {
   findExecutable: (name: string) => string | undefined;
   kill: (pid: number, signal: NodeJS.Signals) => void;
   tailscaleExists: (p: string) => boolean;
+  /** Start a program detached from the server, with its own process group and no stdio. */
+  spawnDetached: (file: string, args: string[]) => void;
+  sleep: (ms: number) => Promise<void>;
 }
 
 export interface AppCtx {

@@ -7,6 +7,11 @@ import { RC_LABEL, domain, launchAgentPath, launchdStatus, LAUNCHCTL } from "../
 import { fail, json, text } from "./helpers.js";
 import type { ToolDef } from "./registry.js";
 
+/** Process name, wait limit and poll interval for start_chrome. */
+export const CHROME_PROCESS = "Google Chrome";
+export const CHROME_WAIT_MS = 15_000;
+export const CHROME_POLL_MS = 500;
+
 export function macTools(ctx: AppCtx): ToolDef[] {
   const exec = ctx.deps.exec;
   const ann = (ro: boolean, d: boolean, i: boolean, ow: boolean) => ({ readOnlyHint: ro, destructiveHint: d, idempotentHint: i, openWorldHint: ow });
@@ -25,7 +30,59 @@ export function macTools(ctx: AppCtx): ToolDef[] {
     return json(await launchdStatus(exec, RC_LABEL));
   }
 
+  async function chromeRunning(): Promise<boolean> {
+    const r = await exec("/usr/bin/pgrep", ["-x", CHROME_PROCESS]);
+    return r.code === 0;
+  }
+
+  async function waitForChrome(): Promise<boolean> {
+    for (let waited = 0; waited < CHROME_WAIT_MS; waited += CHROME_POLL_MS) {
+      if (await chromeRunning()) return true;
+      await ctx.deps.sleep(CHROME_POLL_MS);
+    }
+    return chromeRunning();
+  }
+
   return [
+    {
+      name: "start_chrome",
+      title: "Start Chrome",
+      description:
+        "Make sure Google Chrome is running, launching it and waiting for it if necessary. Call this before using " +
+        "Claude in Chrome tools. profileDirectory (for example \"Profile 1\") overrides the configured profile.",
+      inputSchema: { profileDirectory: z.string().min(1).optional() },
+      annotations: ann(false, false, true, false),
+      async handler(a: { profileDirectory?: string }) {
+        const started = Date.now();
+        const elapsed = () => Date.now() - started;
+        if (await chromeRunning()) {
+          return json({ running: true, started: false, alreadyRunning: true, elapsedMs: elapsed() });
+        }
+        const cfg = ctx.config.chrome;
+        const profile = a.profileDirectory ?? cfg.profileDirectory;
+        if (profile?.startsWith("-")) return fail("profileDirectory must not start with '-'");
+        const profileArgs = profile ? [`--profile-directory=${profile}`] : [];
+        const direct = () => ctx.deps.spawnDetached(`${cfg.appPath}/Contents/MacOS/Google Chrome`, profileArgs);
+        let method: "open" | "direct" = cfg.launch;
+        let fallback = false;
+        if (cfg.launch === "direct") {
+          direct();
+        } else {
+          const r = await exec("/usr/bin/open", ["-a", cfg.appPath, ...(profile ? ["--args", ...profileArgs] : [])]);
+          if (r.code !== 0) ctx.log(`start_chrome: open exited with ${r.code}`);
+        }
+        let up = await waitForChrome();
+        if (!up && cfg.launch === "open") {
+          direct();
+          method = "direct";
+          fallback = true;
+          up = await waitForChrome();
+        }
+        const out = json({ running: up, started: up, alreadyRunning: false, method, fallback, elapsedMs: elapsed() });
+        if (!up) out.isError = true;
+        return out;
+      },
+    },
     {
       name: "remote_control_status",
       title: "Remote Control status",

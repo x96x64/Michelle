@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { z } from "zod";
 import type { Dirs } from "./paths.js";
 
 export interface Config {
@@ -18,7 +19,21 @@ export interface Config {
   };
   /** Shell used by run_command and start_job. */
   shell: string[];
+  /** How start_chrome launches Google Chrome. */
+  chrome: ChromeConfig;
 }
+
+export const DEFAULT_CHROME_APP = "/Applications/Google Chrome.app";
+
+export const chromeConfigSchema = z
+  .object({
+    launch: z.enum(["open", "direct"]).default("open"),
+    profileDirectory: z.string().min(1).optional(),
+    appPath: z.string().min(1).default(DEFAULT_CHROME_APP),
+  })
+  .strict();
+
+export type ChromeConfig = z.infer<typeof chromeConfigSchema>;
 
 export const DEFAULT_PORT = 47821;
 
@@ -36,6 +51,7 @@ export function defaultConfig(): Config {
       transferBytes: 10 * 1024 * 1024,
     },
     shell: ["/bin/zsh", "-lc"],
+    chrome: { launch: "open", appPath: DEFAULT_CHROME_APP },
   };
 }
 
@@ -58,6 +74,11 @@ export function loadConfig(dirs: Dirs): Config {
   if (typeof raw.trustForwardedFor === "boolean") cfg.trustForwardedFor = raw.trustForwardedFor;
   if (raw.limits && typeof raw.limits === "object") Object.assign(cfg.limits, raw.limits);
   if (Array.isArray(raw.shell) && raw.shell.every((x: unknown) => typeof x === "string")) cfg.shell = raw.shell;
+  if (raw.chrome !== undefined) {
+    const parsed = chromeConfigSchema.safeParse(raw.chrome);
+    // An invalid value keeps the defaults, like the other keys; the server must still start.
+    if (parsed.success) cfg.chrome = parsed.data;
+  }
   return cfg;
 }
 
