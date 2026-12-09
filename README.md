@@ -195,10 +195,6 @@ Releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The 
 
 Report vulnerabilities privately through a GitHub security advisory, as described in [SECURITY.md](https://github.com/x96x64/Michelle/blob/main/SECURITY.md), and not in a public issue. Michelle lets a signed-in client read and write files and run commands as your user, so the passphrase and the public URL deserve the same care as a login to your Mac.
 
-## Icon
-
-`Michelle.app` uses the icon of Apple's Script Editor application. That icon is Apple's artwork and belongs to Apple. It is not covered by the license of this repository, and Michelle is not affiliated with, endorsed by, or sponsored by Apple. `launcher/Resources/AppIcon.icns` was rendered from the Script Editor application that ships with macOS, so that the launcher is easy to recognize in the System Settings privacy lists. Apple's license terms for its artwork do not expressly permit redistribution, so you are responsible for how you use and publish a build of `Michelle.app`. If you redistribute one, replace the icon file with an icon of your own.
-
 ## License
 
 Michelle is licensed under the [MIT License](https://github.com/x96x64/Michelle/blob/main/LICENSE). Contributions are accepted under the same license, as described in [CONTRIBUTING.md](https://github.com/x96x64/Michelle/blob/main/CONTRIBUTING.md). Claude, Tailscale, Amphetamine and macOS belong to their respective owners and are not covered by this license.
