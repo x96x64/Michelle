@@ -1,0 +1,3 @@
+### Installation
+
+Download `Michelle-<version>.pkg` below. The package is neither signed with a Developer ID nor notarized, so macOS blocks it the first time you open it. Open System Settings, go to Privacy & Security, and choose Open Anyway next to the message about the package. Alternatively, run `xattr -d com.apple.quarantine ~/Downloads/Michelle-<version>.pkg` before you open it. The package installs only `/Applications/Michelle.app`. Michelle needs Node.js 24 or later, which you install separately. After the installation, run `/Applications/Michelle.app/Contents/Resources/bin/michelle-setup` to set up the LaunchAgents for your account, then `michelle passphrase set`. See the [README](https://github.com/x96x64/Michelle/blob/main/README.md#installation) for details.
