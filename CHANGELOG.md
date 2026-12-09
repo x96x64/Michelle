@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-09
+
+### Added
+
+- A remote MCP server for macOS, written in TypeScript for Node.js 24, that serves the Streamable HTTP transport on `/mcp` and answers legacy clients with sessions. It listens on `127.0.0.1:47821` by default and is meant to be published with Tailscale Funnel.
+- OAuth 2.1 authorization with PKCE (S256 only), Dynamic Client Registration and Client ID Metadata Documents, a fixed allow list of redirect URIs, resource indicators checked on both the authorization and the token request, opaque tokens stored only as SHA-256 hashes, refresh token rotation with reuse detection, and token revocation.
+- A passphrase sign-in page with CSRF tokens, a strict Content Security Policy, Origin checks and lockout after repeated failures. The passphrase is stored as a scrypt hash and is set on the Mac with `michelle passphrase set`.
+- Tools for files (`read_file`, `write_file`, `edit_file`, `list_directory`, `move_path`, `copy_path`, `trash_path`, `search_files`, `download_file`, `upload_file`), shell commands and background jobs, `claude -p` runs, Remote Control management, screenshots, the clipboard, `open_target`, `run_osascript`, notifications, `system_status` (including a warning when nothing keeps the Mac awake) and process listing, each with explicit annotations.
+- A JSON Lines audit log with argument truncation, redaction of secrets and size-based rotation.
+- The `michelle` command with `status`, `passphrase set`, `tokens revoke-all`, `clients list`, `clients remove`, `unlock`, `stop` and `start`.
+- The LaunchAgent `local.michelle.remote-control`, which keeps `claude remote-control` running through a pseudo-terminal wrapper that finds `claude` under nvm, and the LaunchAgent `local.michelle.server`.
+- The launcher app `Michelle.app`, which starts the server so that macOS privacy permissions are granted to one named program, and `scripts/build-app.sh`, `scripts/install.sh` and `scripts/uninstall.sh`.
+- A macOS installer package with a universal `Michelle.app` that embeds the server, a per-user setup command (`michelle-setup`, with `--uninstall`) and a release workflow that attaches the package to the GitHub Release.
+- Discovery of Node.js 24 or later by the launcher, and overrides through `MICHELLE_NODE`, `MICHELLE_SERVER_ENTRY` and `~/Library/Application Support/Michelle/launcher.json`.
+- Documentation in `README.md` and `docs/`, and the automated tests run by `npm test`.
+
+[Unreleased]: https://github.com/x96x64/Michelle/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/x96x64/Michelle/releases/tag/v0.1.0
