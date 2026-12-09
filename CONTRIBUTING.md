@@ -92,6 +92,5 @@ Maintainers move the Unreleased entries of the changelog under the new version, 
 `package-lock.json`, commit with `chore(release): X.Y.Z`, create the annotated tag `vX.Y.Z` and push the tag, and then
 publish a GitHub Release whose notes are described above. Pushing the tag starts the workflow
 `.github/workflows/release.yml`, which runs the tests, builds the installer package with `scripts/build-pkg.sh`, and
-creates the GitHub Release with the package attached. The release is marked as a pre-release while the major version
-is 0 or the tag contains a hyphen. Michelle is not published to npm; users install the package or build from a clone of
-the repository.
+creates the GitHub Release with the package attached. Michelle is not published to npm; users install the package or
+build from a clone of the repository.
