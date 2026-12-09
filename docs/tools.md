@@ -1,0 +1,52 @@
+# Tools
+
+## Annotations
+
+Each tool has a title and sets all four annotations explicitly. In the tables, RO means `readOnlyHint`, D
+`destructiveHint`, I `idempotentHint` and OW `openWorldHint`. File tools require absolute paths and expand `~`. Michelle
+does not restrict paths, because the only user is the owner of the Mac, but every call is recorded in the audit log.
+
+## Files
+
+| Tool | Purpose | RO | D | I | OW |
+| ---- | ------- | -- | - | - | -- |
+| `read_file` | Read text, optionally a range of lines | true | false | true | false |
+| `write_file` | Write a file; replacing an existing file needs `overwrite: true` | false | true | true | false |
+| `edit_file` | Replace a unique string | false | true | false | false |
+| `list_directory` | List a directory with limits on depth and count | true | false | true | false |
+| `move_path` | Move or rename | false | true | false | false |
+| `copy_path` | Copy | false | false | false | false |
+| `trash_path` | Move to the Trash through Finder; nothing is deleted permanently | false | true | false | false |
+| `search_files` | Search names and contents, using `rg` when it is installed | true | false | true | false |
+| `download_file` | Return a binary file as base64 (up to 10 MiB) | true | false | true | false |
+| `upload_file` | Write a base64 binary (up to 10 MiB) | false | true | true | false |
+
+## Commands and Jobs
+
+| Tool | Purpose |
+| ---- | ------- |
+| `run_command` | Run a command synchronously with `/bin/zsh -lc` (60 seconds by default, 600 at most, output capped at 256 KiB). |
+| `start_job`, `get_job_output`, `stop_job`, `list_jobs` | Run commands in the background and read their output. |
+| `claude_run`, `claude_job_result` | Run `claude -p` asynchronously in a chosen directory and fetch the result. |
+| `list_processes`, `kill_process` | List processes and stop one (SIGTERM by default). |
+
+## Remote Control
+
+`remote_control_status`, `remote_control_start`, `remote_control_restart` and `remote_control_stop` use `launchctl` to
+inspect and control the agent `local.michelle.remote-control`. Only the status tool is read-only, and stopping and
+restarting are destructive.
+
+## Mac and Status
+
+| Tool | Purpose |
+| ---- | ------- |
+| `take_screenshot` | Capture the screen as PNG with `screencapture`. |
+| `get_clipboard`, `set_clipboard` | Read and write the clipboard. |
+| `open_target` | Open a URL or an app with `open`. |
+| `run_osascript` | Run AppleScript or JXA. |
+| `show_notification` | Show a notification. |
+| `system_status` | Report the battery, power, sleep prevention, whether Amphetamine is running, the network, Tailscale and Funnel, and disk use. |
+
+`system_status` reads sleep prevention from the `PreventUserIdleSystemSleep` assertions in `pmset -g assertions` and
+from `SleepDisabled` in `pmset -g`. When none is active, it adds a warning to `warnings`, because a sleeping Mac cannot
+be reached.
