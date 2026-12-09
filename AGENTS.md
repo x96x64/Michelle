@@ -72,4 +72,4 @@ Before committing, pushing or otherwise publishing a change that adds or edits d
 
 ## Icon
 
-`Michelle.app` uses Apple's Script Editor icon, which belongs to Apple and is not covered by the MIT license. Do not add other Apple artwork, and do not claim that the icon is original.
+`Michelle.app` uses Apple's Script Editor icon, which belongs to Apple and is not covered by the license of this repository. Do not add other Apple artwork, and do not claim that the icon is original.
