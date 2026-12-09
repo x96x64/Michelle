@@ -176,7 +176,7 @@ michelle start [--all]
 
 ## Development and Contributing
 
-Issues and pull requests are welcome, and [CONTRIBUTING.md](https://github.com/x96x64/Michelle/blob/main/CONTRIBUTING.md) describes the setup, the tests, the commit conventions and the release procedure. [AGENTS.md](https://github.com/x96x64/Michelle/blob/main/AGENTS.md) records the engineering rules, including how to work without disturbing a running server. Please follow the [Code of Conduct](https://github.com/x96x64/Michelle/blob/main/CODE_OF_CONDUCT.md).
+Issues and pull requests are welcome, and [CONTRIBUTING.md](https://github.com/x96x64/Michelle/blob/main/CONTRIBUTING.md) describes the setup, the tests, the commit conventions and the release procedure. [AGENTS.md](https://github.com/x96x64/Michelle/blob/main/AGENTS.md) records the conventions that AI coding agents and people follow when changing the code, including how to work without disturbing a running server. Please follow the [Code of Conduct](https://github.com/x96x64/Michelle/blob/main/CODE_OF_CONDUCT.md).
 
 ```bash
 npm ci
