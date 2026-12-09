@@ -62,7 +62,7 @@ The `Attribution` workflow runs `scripts/check_commit_identities.sh` on every pu
 
 ## Releases
 
-Maintainers release by moving the Unreleased entries of `CHANGELOG.md` under the new version, setting the same version in `package.json` and `package-lock.json`, committing with `chore(release): X.Y.Z` and creating the annotated tag `vX.Y.Z`. Tags are annotated, and their tagger is `Claude <noreply@anthropic.com>` (`GIT_COMMITTER_NAME=Claude GIT_COMMITTER_EMAIL=noreply@anthropic.com git tag -a vX.Y.Z -m "vX.Y.Z"`). A release title is exactly `vX.Y.Z`, and its body is the `CHANGELOG.md` section verbatim, followed by `**Full Changelog**: <compare URL>`. Never edit a released section or its notes afterward. The package is marked private and is not published to npm.
+Maintainers release by moving the Unreleased entries of `CHANGELOG.md` under the new version, setting the same version in `package.json` and `package-lock.json`, committing with `chore(release): X.Y.Z` and creating the annotated tag `vX.Y.Z`. Tags are annotated, and their tagger is `Claude <noreply@anthropic.com>` (`GIT_COMMITTER_NAME=Claude GIT_COMMITTER_EMAIL=noreply@anthropic.com git tag -a vX.Y.Z -m "vX.Y.Z"`). A release title is exactly `vX.Y.Z`, and its body is the `CHANGELOG.md` section verbatim, followed by `**Full Changelog**: <compare URL>`. Once a version is released (tagged), its `CHANGELOG.md` section and its GitHub release notes are never edited again, except for whitespace and line-break changes that leave every word unchanged; put corrections into the notes of a later version. The package is marked private and is not published to npm.
 
 ## Documentation
 
