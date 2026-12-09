@@ -1,0 +1,202 @@
+# Michelle
+
+[![CI](https://github.com/x96x64/Michelle/actions/workflows/ci.yml/badge.svg)](https://github.com/x96x64/Michelle/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/x96x64/Michelle)](https://github.com/x96x64/Michelle/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-macOS-blue)](https://github.com/x96x64/Michelle#requirements)
+[![License](https://img.shields.io/github/license/x96x64/Michelle)](https://github.com/x96x64/Michelle/blob/main/LICENSE)
+
+## Overview
+
+Michelle makes a Mac reachable from your phone in two ways.
+
+- **Remote Control**: a LaunchAgent keeps `claude remote-control` running, so you can start Claude Code sessions on the Mac from the Claude app.
+- **Remote MCP server**: a small HTTP server exposes tools (files, shell, jobs, screenshots, clipboard, system status and more) to claude.ai and the Claude apps. It is published with Tailscale Funnel and protected by OAuth 2.1 with a passphrase you set on the Mac.
+
+Everything runs as your user. Treat the passphrase like a login to your Mac.
+
+## Features
+
+- A Streamable HTTP MCP endpoint at `/mcp`, with explicit annotations on every tool.
+- OAuth 2.1 with PKCE (S256), Dynamic Client Registration and Client ID Metadata Documents, a fixed redirect URI allow list, and hashed opaque tokens with refresh rotation.
+- A passphrase sign-in page with lockout after repeated failures, and a JSON Lines audit log with redaction.
+- Tools for files, shell commands, background jobs, `claude -p` runs, Remote Control, screenshots, the clipboard, AppleScript, notifications, system status and processes.
+- The `michelle` command for the passphrase, tokens, clients, unlocking and an emergency stop.
+- A launcher app, `Michelle.app`, so that macOS privacy permissions are granted to one named program.
+
+The design is described in [Architecture](https://github.com/x96x64/Michelle/blob/main/docs/architecture.md), [OAuth and Passphrase](https://github.com/x96x64/Michelle/blob/main/docs/oauth.md), [Tools](https://github.com/x96x64/Michelle/blob/main/docs/tools.md), [Files and Paths](https://github.com/x96x64/Michelle/blob/main/docs/files-and-paths.md), [Tailscale Funnel](https://github.com/x96x64/Michelle/blob/main/docs/tailscale-funnel.md) and [Permissions](https://github.com/x96x64/Michelle/blob/main/docs/permissions.md).
+
+## Requirements
+
+- macOS 13 or later, on Apple Silicon or Intel.
+- Node.js 24 or later, installed separately (for example with Homebrew, nvm or Volta). The installer package does not include it.
+- To build from source: the Xcode command line tools (for `swiftc`) and npm.
+- Claude Code installed, signed in, and trusted once in Terminal.
+- Tailscale (standalone variant) with Funnel enabled.
+- Amphetamine, optionally with Power Protect, to keep the Mac awake.
+
+## Installation
+
+### Keeping the Mac Awake
+
+A sleeping Mac cannot be reached. Use Amphetamine:
+
+1. Start Amphetamine and enable "Start at login".
+2. Optional, for closed-lid use: install Power Protect from https://github.com/x74353/Amphetamine-Power-Protect (it adds a sudoers rule that allows only `pmset -a disablesleep 1` and `0`), then allow Closed-Display Mode in Amphetamine.
+3. Start an indefinite session and verify:
+
+```bash
+pmset -g assertions
+pmset -g | grep SleepDisabled
+```
+
+You want an Amphetamine assertion (for example `PreventUserIdleSystemSleep 1`) or `SleepDisabled 1`. The `system_status` tool warns when neither is present.
+
+### Installing Tailscale
+
+1. Download the standalone package from https://pkgs.tailscale.com/stable/#macos and install it. Allow the system extension if macOS asks.
+2. Sign in.
+3. Settings, CLI integration, Install Now (this installs `/usr/local/bin/tailscale`).
+4. In the admin console, enable MagicDNS and HTTPS certificates, and grant the `funnel` attribute in the policy file `nodeAttrs`.
+5. Optional: rename the machine (Machines, Edit machine name) and turn off auto-generation from the OS hostname. The public URL is `https://<machine>.<tailnet>.ts.net` and is visible to the whole internet.
+
+Then publish the server port (default 47821):
+
+```bash
+tailscale funnel --bg --https=443 http://127.0.0.1:47821
+tailscale funnel status
+```
+
+DNS can take up to 10 minutes to appear. Put the URL in `~/Library/Application Support/Michelle/config.json` as `publicUrl`, for example `{"publicUrl": "https://<machine>.<tailnet>.ts.net"}`. Without it the server uses `http://127.0.0.1:<port>`.
+
+### Installing Michelle
+
+#### From the Installer Package
+
+Download `Michelle-<version>.pkg` from the [Releases](https://github.com/x96x64/Michelle/releases) page and open it. The package installs `Michelle.app` into `/Applications` and changes nothing in your home folder.
+
+The package is neither signed with a Developer ID nor notarized, so Gatekeeper blocks the first launch. Open System Settings, Privacy & Security, scroll to the message about the package and choose Open Anyway. Alternatively, remove the quarantine attribute before opening it:
+
+```bash
+xattr -d com.apple.quarantine ~/Downloads/Michelle-<version>.pkg
+```
+
+Then run the per-user setup. It asks before each step: creating the data and log directories, linking `~/.local/bin/michelle`, writing the two LaunchAgent plists and starting them. The Remote Control working directory defaults to your home folder; set `RC_WORKDIR=/path` to change it.
+
+```bash
+/Applications/Michelle.app/Contents/Resources/bin/michelle-setup
+```
+
+Then set the passphrase (at least 12 characters; input is hidden):
+
+```bash
+michelle passphrase set
+```
+
+The launcher looks for Node.js 24 or later in this order: the environment variables `MICHELLE_NODE` and `MICHELLE_SERVER_ENTRY`, then `~/Library/Application Support/Michelle/launcher.json`, then the built-in search. The search checks `/opt/homebrew/bin/node`, `/usr/local/bin/node`, `~/.volta/bin/node`, the newest version under `~/.nvm/versions/node`, the fnm, asdf and mise shims, and finally `command -v node` in a login shell. To choose a binary yourself, create the file with the keys `nodePath` and `serverEntry`, both optional:
+
+```json
+{ "nodePath": "/path/to/node" }
+```
+
+The app is signed ad hoc, so macOS ties the privacy grants (Full Disk Access, Screen Recording, Accessibility, Automation) to this exact build. After each update, remove the old `Michelle` entries in System Settings, Privacy & Security and grant them again.
+
+To uninstall, run the setup command with `--uninstall`, which asks before each step, then delete `/Applications/Michelle.app` and remove its grants in System Settings.
+
+```bash
+/Applications/Michelle.app/Contents/Resources/bin/michelle-setup --uninstall
+```
+
+#### From Source
+
+```bash
+git clone https://github.com/x96x64/Michelle.git && cd Michelle
+scripts/install.sh
+```
+
+The script resolves the repository location from its own path, builds the project and the launcher app, and asks before every step that writes outside the repository: copying `Michelle.app` to `~/Applications`, creating the data and log directories, linking `~/.local/bin/michelle`, writing the two LaunchAgent plists, and starting them. The plists in `launchd/` are templates; `__APP__`, `__SERVER_WORKDIR__`, `__RC_SCRIPT__`, `__HOME__` and `__RC_WORKDIR__` are replaced when they are installed. The Remote Control working directory defaults to the parent of the repository; set `RC_WORKDIR=/path` to change it.
+
+Then set the passphrase (at least 12 characters; input is hidden):
+
+```bash
+michelle passphrase set
+```
+
+
+To uninstall, run `scripts/uninstall.sh`. Each step asks first: Funnel reset, both agents, the CLI link, the app, and optionally the data and logs. Also remove the app from the System Settings privacy lists and delete the connector in claude.ai.
+
+## Configuration
+
+Configuration lives in `~/Library/Application Support/Michelle/config.json` (port, `publicUrl`, `trustForwardedFor`, limits). For development, set `MICHELLE_HOME=/some/dir` to keep all data and logs under that directory instead.
+
+### Registering the Connector
+
+claude.ai: Settings, Connectors, Add custom connector. Name it `Michelle` and enter `https://<machine>.<tailnet>.ts.net/mcp`. Approve the sign-in page by typing your passphrase.
+
+Claude Code:
+
+```bash
+claude mcp add --transport http michelle https://<machine>.<tailnet>.ts.net/mcp
+```
+
+Then run `/mcp` inside Claude Code and authenticate.
+
+### Using Remote Control from Your Phone
+
+Before the first launchd start, run `claude remote-control` once in Terminal and accept the trust prompt. After that the agent `local.michelle.remote-control` keeps a session named "Michelle" available (`--spawn same-dir --capacity 4`). Open the Claude app on your phone and pick the Michelle environment. Check or restart it from the connector with the `remote_control_status`, `remote_control_restart` tools, or `launchctl print gui/$(id -u)/local.michelle.remote-control`. Logs: `~/Library/Logs/Michelle/remote-control.log`.
+
+### Granting Permissions
+
+macOS grants privacy permissions to the program that launchd starts, which is `~/Applications/Michelle.app`. In System Settings, Privacy & Security:
+
+- Full Disk Access: add `~/Applications/Michelle.app`.
+- Screen & System Audio Recording: allow it on the first `take_screenshot`, or add the app.
+- Accessibility: add it if you use `run_osascript` to drive the UI.
+- Automation: approve each target app (Finder, System Events, ...) the first time, while you are at the Mac.
+
+The app is signed ad hoc, so each rebuild invalidates these grants. To keep them across rebuilds, create a self-signed code-signing certificate in Keychain Access and build with `scripts/build-app.sh "<certificate name>"`. Whether Remote Control inherits grants when started through `script` has to be verified on your Mac.
+
+### Emergency Stop
+
+```bash
+michelle stop          # boots out the server agent and resets Funnel
+michelle stop --all    # also stops Remote Control
+michelle tokens revoke-all
+michelle start [--all]
+```
+
+`michelle clients remove <client_id>` removes one client and its tokens. The audit log is `~/Library/Logs/Michelle/audit.log`.
+
+## Troubleshooting
+
+- **The session does not appear in the app**: run `launchctl print gui/$(id -u)/local.michelle.remote-control` and read `remote-control.log`. Confirm that `claude` is trusted in Terminal and that it can be found (`scripts/claude-remote-control` looks at PATH, then `~/.nvm/versions/node/*/bin`).
+- **Authentication expired**: access tokens last 30 minutes and refresh tokens 30 days. If the refresh fails or the passphrase was changed with `--revoke-tokens`, reconnect the connector. After repeated wrong passphrases the sign-in is locked; run `michelle unlock` on the Mac.
+- **The server does not start after updating Node (nvm etc.)**: `scripts/build-app.sh` records the output of `command -v node` (or `NODE_BIN`) as `nodePath` in the app's `launcher.json`, and `scripts/install.sh` runs it. After a Node update that path no longer exists. The installer package does not have this problem, because the launcher searches for Node.js again on every start; if the search fails, set `nodePath` in `~/Library/Application Support/Michelle/launcher.json`. The launcher then writes the reason to `~/Library/Logs/Michelle/launcher.log` and stderr, shows a notification (at most once an hour) and exits with status 78. Rebuild with `scripts/build-app.sh "Michelle Code Signing"` and copy `build/Michelle.app` to `~/Applications/Michelle.app`.
+- **Remote Control after updating Node (nvm etc.)**: check the Remote Control side too, because global npm packages such as `claude` are not carried over to a new nvm version. `scripts/claude-remote-control` looks for `claude` on PATH, then in the newest `~/.nvm/versions/node/*/bin`. If it finds none, it writes the reason to `~/Library/Logs/Michelle/remote-control-wrapper.log` and stderr (`remote-control.log`), shows a notification (at most once an hour) and exits with status 78; launchd retries every 30 seconds. Reinstall Claude Code for the new Node (`npm install -g @anthropic-ai/claude-code`), run `claude remote-control` once in Terminal if it asks for consent again, then restart it with `launchctl kickstart -k gui/$(id -u)/local.michelle.remote-control` and confirm the session appears in the app.
+- **The Mac does not respond**: it is probably asleep. Check Amphetamine and `pmset -g assertions`, then `michelle status` and `tailscale funnel status`.
+
+## Development and Contributing
+
+Issues and pull requests are welcome, and [CONTRIBUTING.md](https://github.com/x96x64/Michelle/blob/main/CONTRIBUTING.md) describes the setup, the tests, the commit conventions and the release procedure. [AGENTS.md](https://github.com/x96x64/Michelle/blob/main/AGENTS.md) records the engineering rules, including how to work without disturbing a running server. Please follow the [Code of Conduct](https://github.com/x96x64/Michelle/blob/main/CODE_OF_CONDUCT.md).
+
+```bash
+npm ci
+npm test
+```
+
+The tests replace `launchctl`, `pmset`, `osascript` and the other macOS tools with fakes, so they need neither Tailscale, Claude Code nor any permission grant. Open a bug report at <https://github.com/x96x64/Michelle/issues> with the version, your macOS and Node.js versions and the relevant log lines, and remove passphrases, tokens and anything else you cannot share.
+
+## Versioning and Changelog
+
+Releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Only the latest release receives fixes, and every change is listed in the [changelog](https://github.com/x96x64/Michelle/blob/main/CHANGELOG.md).
+
+## Security
+
+Michelle lets a signed-in client read and write files and run commands as your user, so the passphrase and the public URL deserve the same care as a login to your Mac. Report vulnerabilities privately through a GitHub security advisory, as described in [SECURITY.md](https://github.com/x96x64/Michelle/blob/main/SECURITY.md), and not in a public issue.
+
+## Icon
+
+`Michelle.app` uses the icon of Apple's Script Editor application. That icon is Apple's artwork and belongs to Apple. It is not covered by the license of this repository, and Michelle is not affiliated with, endorsed by, or sponsored by Apple. `launcher/Resources/AppIcon.icns` was rendered from the Script Editor application that ships with macOS, so that the launcher is easy to recognize in the System Settings privacy lists. Apple's license terms for its artwork do not expressly permit redistribution, so you are responsible for how you use and publish a build of `Michelle.app`. If you redistribute one, replace the icon file with an icon of your own.
+
+## License
+
+Michelle is licensed under the [MIT License](https://github.com/x96x64/Michelle/blob/main/LICENSE). Contributions are accepted under the same license, as described in [CONTRIBUTING.md](https://github.com/x96x64/Michelle/blob/main/CONTRIBUTING.md). Claude, Tailscale, Amphetamine and macOS belong to their respective owners and are not covered by this license.
