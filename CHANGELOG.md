@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format is b
 ### Changed
 
 - Remote Control now starts with `--chrome`, so that its sessions can use Claude in Chrome, which Remote Control otherwise leaves off.
+- Remote Control now starts new sessions in auto mode (`--permission-mode auto`) instead of the default mode, so that they ask for approval less often while the maintainer is away from the Mac.
 
 ## [0.1.0] - 2026-12-09
 
