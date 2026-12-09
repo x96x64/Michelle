@@ -142,7 +142,7 @@ Then run `/mcp` inside Claude Code and authenticate.
 
 ### Using Remote Control from Your Phone
 
-Before the first launchd start, run `claude remote-control` once in Terminal and accept the trust prompt. After that the agent `local.michelle.remote-control` keeps a session named "Michelle" available (`--spawn same-dir --capacity 4`). Open the Claude app on your phone and pick the Michelle environment. Check or restart it from the connector with the `remote_control_status`, `remote_control_restart` tools, or `launchctl print gui/$(id -u)/local.michelle.remote-control`. Logs: `~/Library/Logs/Michelle/remote-control.log`.
+Before the first launchd start, run `claude remote-control` once in Terminal and accept the trust prompt. After that the agent `local.michelle.remote-control` keeps a session named "Michelle" available (`--spawn same-dir --capacity 4 --chrome`), and its sessions can use Claude in Chrome when the extension is installed and signed in. Open the Claude app on your phone and pick the Michelle environment. Check or restart it from the connector with the `remote_control_status`, `remote_control_restart` tools, or `launchctl print gui/$(id -u)/local.michelle.remote-control`. Logs: `~/Library/Logs/Michelle/remote-control.log`.
 
 ### Granting Permissions
 

@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Changed
+
+- Remote Control now starts with `--chrome`, so that its sessions can use Claude in Chrome, which Remote Control otherwise leaves off.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added

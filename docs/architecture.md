@@ -27,7 +27,8 @@ The LaunchAgent `local.michelle.remote-control` starts at login (`RunAtLoad`) an
 (`KeepAlive`, without a `SuccessfulExit` condition, because Remote Control ends normally after a long network outage).
 `ThrottleInterval` is 30 seconds. The agent runs `scripts/claude-remote-control`, which resolves the `claude`
 executable, so that it keeps working when nvm switches the Node.js version, and then runs `claude remote-control --name
-"Michelle" --spawn same-dir --capacity 4 --permission-mode default`.
+"Michelle" --spawn same-dir --capacity 4 --permission-mode default --chrome`. The `--chrome` option turns on Claude in
+Chrome for the sessions that Remote Control starts; without it, those sessions start with Claude in Chrome off.
 
 Remote Control refuses to start without a terminal, so the wrapper gives it a pseudo-terminal with `/usr/bin/script -q
 /dev/null`. The standard input of a launchd job is `/dev/null`, and `script` forwards its end of file into the
