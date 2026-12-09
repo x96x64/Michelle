@@ -189,7 +189,7 @@ The tests replace `launchctl`, `pmset`, `osascript` and the other macOS tools wi
 
 ## Versioning and Changelog
 
-Releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Only the latest release receives fixes, and every change is listed in the [changelog](https://github.com/x96x64/Michelle/blob/main/CHANGELOG.md).
+Releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version in `package.json` is the version of the latest release, and each release is an annotated `vX.Y.Z` tag on `main`. Pushing a tag runs the release workflow, which tests the code, builds the installer package and publishes it on the [Releases](https://github.com/x96x64/Michelle/releases) page. Only the latest release receives fixes, and every notable change is listed in the [changelog](https://github.com/x96x64/Michelle/blob/main/CHANGELOG.md), which follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ## Security
 
