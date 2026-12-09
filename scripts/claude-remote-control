@@ -1,0 +1,56 @@
+#!/bin/bash
+# Resolves the claude binary (PATH first, then the newest nvm install) and starts Remote Control.
+# If claude cannot be found it records the reason in ~/Library/Logs/Michelle/remote-control-wrapper.log
+# (and stderr), shows a macOS notification at most once an hour, and exits with status 78.
+set -u
+LOG_DIR="$HOME/Library/Logs/Michelle"
+WRAPPER_LOG="$LOG_DIR/remote-control-wrapper.log"
+NOTIFY_STAMP="$LOG_DIR/remote-control-notify.stamp"
+
+find_claude() {
+  local c
+  c="$(command -v claude 2>/dev/null)" && [ -x "$c" ] && { echo "$c"; return 0; }
+  local d
+  for d in $(ls -d "$HOME"/.nvm/versions/node/*/ 2>/dev/null | sort -V -r); do
+    [ -x "${d}bin/claude" ] && { echo "${d}bin/claude"; return 0; }
+  done
+  return 1
+}
+
+log() {
+  local line
+  line="$(date -u +%Y-%m-%dT%H:%M:%SZ) claude-remote-control: $1"
+  echo "$line" >&2
+  mkdir -p -m 700 "$LOG_DIR" 2>/dev/null
+  echo "$line" >> "$WRAPPER_LOG" 2>/dev/null
+}
+
+# Shows a notification unless one was shown in the last hour (the stamp file holds the epoch time).
+notify_once() {
+  local now last=0
+  now="$(date +%s)"
+  [ -f "$NOTIFY_STAMP" ] && last="$(cat "$NOTIFY_STAMP" 2>/dev/null || echo 0)"
+  case "$last" in ''|*[!0-9]*) last=0 ;; esac
+  if [ $((now - last)) -lt 3600 ]; then
+    log "notification suppressed (one was shown less than an hour ago)"
+    return 0
+  fi
+  echo "$now" > "$NOTIFY_STAMP" 2>/dev/null
+  /usr/bin/osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "Michelle"' -e 'end run' "$1" \
+    || log "notification failed: osascript exit $?"
+}
+
+if ! CLAUDE="$(find_claude)"; then
+  log "claude not found on PATH ($PATH) or in $HOME/.nvm/versions/node/*/bin. Remote Control is not running. After a Node update, reinstall Claude Code (npm install -g @anthropic-ai/claude-code) and check: launchctl kickstart -k gui/$(id -u)/local.michelle.remote-control"
+  notify_once "Remote Control cannot start: claude was not found. See ~/Library/Logs/Michelle/remote-control-wrapper.log"
+  exit 78
+fi
+ARGS=(remote-control --name "Michelle" --spawn same-dir --capacity 4 --permission-mode default)
+if [ -t 0 ]; then
+  exec "$CLAUDE" "${ARGS[@]}"
+fi
+# Under launchd stdin is /dev/null. Remote Control needs a terminal, and /usr/bin/script passes
+# the EOF from stdin on to it, which makes it quit right after it becomes ready. So it runs in a
+# pseudo-terminal whose input never ends (the sleep is in the job's process group, so launchd
+# cleans it up when the job stops).
+exec /usr/bin/script -q /dev/null "$CLAUDE" "${ARGS[@]}" < <(exec /bin/sleep 2147483647)

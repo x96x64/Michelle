@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template. scripts/install.sh and the setup script of the installer package fill in the home, script and Remote Control working directory paths. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>local.michelle.remote-control</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__RC_SCRIPT__</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>__RC_WORKDIR__</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>__HOME__</string>
+		<key>PATH</key>
+		<string>__HOME__/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>StandardOutPath</key>
+	<string>__HOME__/Library/Logs/Michelle/remote-control.log</string>
+	<key>StandardErrorPath</key>
+	<string>__HOME__/Library/Logs/Michelle/remote-control.log</string>
+</dict>
+</plist>
