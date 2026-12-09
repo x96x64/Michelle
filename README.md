@@ -193,7 +193,7 @@ Releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Only
 
 ## Security
 
-Report vulnerabilities privately through a GitHub security advisory, as described in [SECURITY.md](https://github.com/x96x64/Michelle/blob/main/SECURITY.md), and not in a public issue.
+Report vulnerabilities privately through a GitHub security advisory, as described in [SECURITY.md](https://github.com/x96x64/Michelle/blob/main/SECURITY.md), and not in a public issue. Michelle lets a signed-in client read and write files and run commands as your user, so the passphrase and the public URL deserve the same care as a login to your Mac.
 
 ## Icon
 
