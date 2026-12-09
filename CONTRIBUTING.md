@@ -94,3 +94,8 @@ publish a GitHub Release whose notes are described above. Pushing the tag starts
 `.github/workflows/release.yml`, which runs the tests, builds the installer package with `scripts/build-pkg.sh`, and
 creates the GitHub Release with the package attached. Michelle is not published to npm; users install the package or
 build from a clone of the repository.
+
+## License
+
+Contributions are accepted under the [MIT License](https://github.com/x96x64/Michelle/blob/main/LICENSE) that covers the
+project. By opening a pull request, you agree that your contribution is licensed under it.
