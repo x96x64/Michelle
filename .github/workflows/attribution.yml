@@ -1,0 +1,35 @@
+name: Attribution
+
+# Fails when a commit names the maintainer as author, committer or co-author, by address or by GitHub account, so that
+# the maintainer never appears in the contributor list. Commits of other contributors are not restricted. On main it
+# checks the whole history, which also catches commits that GitHub creates when a pull request is merged with a
+# button or with the API.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  identities:
+    name: Commit identities
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check the history of main
+        if: github.event_name == 'push'
+        run: scripts/check_commit_identities.sh "$GITHUB_SHA"
+      - name: Check the commits of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/check_commit_identities.sh "$BASE_SHA..$HEAD_SHA"
