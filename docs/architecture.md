@@ -32,7 +32,9 @@ Chrome for the sessions that Remote Control starts; without it, those sessions s
 
 Before it starts Remote Control, the wrapper waits until `api.anthropic.com` resolves and checks again every 5 seconds.
 Without the network Remote Control exits at once, so launchd would otherwise restart it every 30 seconds until the
-network returned.
+network returned. The wrapper also runs Remote Control under `caffeinate -i -s`, which keeps the Mac from idle sleep
+while it runs, and from system sleep on AC power, so that the sessions do not depend on another app, such as the Claude
+app, holding a sleep assertion. A MacBook on battery power still sleeps when its lid is closed.
 
 Remote Control refuses to start without a terminal, so the wrapper gives it a pseudo-terminal with `/usr/bin/script -q
 /dev/null`. The standard input of a launchd job is `/dev/null`, and `script` forwards its end of file into the
