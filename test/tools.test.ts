@@ -140,6 +140,25 @@ describe("file tools (real, in a temp directory)", () => {
     assert.equal(clash.isError, true);
   });
 
+  it("move_path overwrite=true replaces a non-empty directory and refuses nested paths", async () => {
+    const src = path.join(dir, "mv-src");
+    const dst = path.join(dir, "mv-dst");
+    fs.mkdirSync(src, { recursive: true });
+    fs.writeFileSync(path.join(src, "new.txt"), "new");
+    fs.mkdirSync(path.join(dst, "inner"), { recursive: true });
+    fs.writeFileSync(path.join(dst, "inner/old.txt"), "old");
+    await mcp.callText("move_path", { source: src, destination: dst, overwrite: true });
+    assert.ok(!fs.existsSync(src));
+    assert.equal(fs.readFileSync(path.join(dst, "new.txt"), "utf8"), "new");
+    assert.ok(!fs.existsSync(path.join(dst, "inner")));
+    fs.mkdirSync(path.join(dst, "child"));
+    for (const [source, destination] of [[dst, dst], [dst, path.join(dst, "child")], [path.join(dst, "child"), dst]]) {
+      const r = await mcp.call("move_path", { source, destination, overwrite: true });
+      assert.equal(r.isError, true);
+    }
+    assert.ok(fs.existsSync(path.join(dst, "new.txt")));
+  });
+
   it("download_file and upload_file round-trip binary data", async () => {
     const data = Buffer.from([0, 1, 2, 250, 251, 252]);
     const f = path.join(dir, "bin.dat");

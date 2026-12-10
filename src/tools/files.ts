@@ -127,7 +127,18 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
         const s = absPath(a.source);
         const d = absPath(a.destination);
         if (!(await exists(s))) return fail("Source does not exist");
-        if ((await exists(d)) && !a.overwrite) return fail("Destination exists; pass overwrite=true to replace it");
+        const destExists = await exists(d);
+        if (destExists && !a.overwrite) return fail("Destination exists; pass overwrite=true to replace it");
+        if (destExists) {
+          const real = async (p: string) => path.join(await fs.realpath(path.dirname(p)), path.basename(p));
+          const rs = await real(s);
+          const rd = await real(d);
+          const inside = (outer: string, inner: string) => !path.relative(outer, inner).startsWith("..");
+          if (inside(rs, rd) || inside(rd, rs)) {
+            return fail("Refusing to overwrite: source and destination are the same or one contains the other");
+          }
+          await fs.rm(d, { recursive: true, force: true });
+        }
         await fs.mkdir(path.dirname(d), { recursive: true });
         try {
           await fs.rename(s, d);

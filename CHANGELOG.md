@@ -14,6 +14,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - Passphrase checks on the sign-in page now run one at a time, so that concurrent requests can no longer exceed the lockout limits by passing the check before earlier failures are recorded.
 
+- `move_path` with `overwrite=true` now replaces an existing non-empty directory, and refuses to run when the source and the destination are the same path or one contains the other.
+
 ### Changed
 
 - Remote Control now starts with `--chrome`, so that its sessions can use Claude in Chrome, which Remote Control otherwise leaves off.
