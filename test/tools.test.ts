@@ -288,7 +288,41 @@ describe("shell and job tools (real shell, temp dir)", () => {
     assert.match(out.output, /done/);
   });
 
+  it("claude_run passes --permission-mode auto when permission_mode is omitted", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "michelle-claude-"));
+    try {
+      const before = spawned.length;
+      parse(await mcp.callText("claude_run", { prompt: "hi", cwd: dir }));
+      await sleep(300);
+      const args = spawned[before].args;
+      assert.equal(args[args.indexOf("--permission-mode") + 1], "auto");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("claude_run passes explicit permission modes through and rejects unknown ones", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "michelle-claude-"));
+    try {
+      for (const mode of ["default", "acceptEdits", "plan", "dontAsk", "auto"]) {
+        const before = spawned.length;
+        parse(await mcp.callText("claude_run", { prompt: "hi", cwd: dir, permission_mode: mode }));
+        await sleep(300);
+        const args = spawned[before].args;
+        assert.equal(args[args.indexOf("--permission-mode") + 1], mode);
+      }
+      const before = spawned.length;
+      const bad = await mcp.call("claude_run", { prompt: "hi", cwd: dir, permission_mode: "--bad" });
+      assert.ok(JSON.stringify(bad).includes("permission_mode"), "invalid permission_mode is rejected");
+      await sleep(100);
+      assert.equal(spawned.length, before);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("claude_run starts a mocked claude job and claude_job_result returns its output", async () => {
+    spawned.length = 0;
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "michelle-claude-"));
     try {
       const j = parse(await mcp.callText("claude_run", { prompt: "--dangerous prompt", cwd: dir, model: "sonnet", permission_mode: "plan", max_turns: 3 }));

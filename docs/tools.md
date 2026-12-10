@@ -27,7 +27,7 @@ does not restrict paths, because the only user is the owner of the Mac, but ever
 | ---- | ------- |
 | `run_command` | Run a command synchronously with `/bin/zsh -lc` (60 seconds by default, 600 at most, output capped at 256 KiB). |
 | `start_job`, `get_job_output`, `stop_job`, `list_jobs` | Run commands in the background and read their output. |
-| `claude_run`, `claude_job_result` | Run `claude -p` asynchronously in a chosen directory and fetch the result. |
+| `claude_run`, `claude_job_result` | Run `claude -p` asynchronously in a chosen directory and fetch the result. `permission_mode` accepts `default`, `acceptEdits`, `plan`, `dontAsk` and `auto`; when omitted it is `auto`, because the job runs unattended and a mode that asks for approval would only deny tools. This matches the `--permission-mode auto` of the Remote Control wrapper. |
 | `list_processes`, `kill_process` | List processes and stop one (SIGTERM by default). |
 
 ## Remote Control

@@ -40,6 +40,7 @@ All notable changes to this project are documented in this file. The format is b
 - The Remote Control wrapper now waits until `api.anthropic.com` resolves before it starts Remote Control, so that after a network outage Remote Control starts within 5 seconds of the network returning instead of failing and being restarted by launchd every 30 seconds.
 - The Remote Control wrapper now runs Remote Control under `caffeinate -i -s`, so that the Mac does not idle sleep while Remote Control runs, even when the Claude app, which otherwise held the sleep assertion, has quit.
 - Remote Control now starts new sessions in auto mode (`--permission-mode auto`) instead of the default mode, so that they ask for approval less often while the maintainer is away from the Mac.
+- `claude_run` now accepts `permission_mode` `auto` and passes `--permission-mode auto` when the argument is omitted, like the Remote Control wrapper, so that jobs started from a phone are not stopped by approval requests nobody can answer. The other modes still work when passed explicitly.
 
 ## [0.1.0] - 2026-12-09
 

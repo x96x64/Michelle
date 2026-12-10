@@ -5,7 +5,9 @@ import { describeJob, spawnShell } from "./jobs.js";
 import type { ToolDef } from "./registry.js";
 import { resolveClaude } from "../platform.js";
 
-const CLAUDE_PERMISSION_MODES = ["default", "acceptEdits", "plan", "dontAsk"] as const;
+// Used when claude_run gets no permission_mode: the job runs unattended, so a mode that asks would only deny tools.
+const CLAUDE_DEFAULT_PERMISSION_MODE = "auto";
+const CLAUDE_PERMISSION_MODES = ["default", "acceptEdits", "plan", "dontAsk", "auto"] as const;
 
 export function shellTools(ctx: AppCtx): ToolDef[] {
   const { limits } = ctx.config;
@@ -124,12 +126,16 @@ export function shellTools(ctx: AppCtx): ToolDef[] {
       name: "claude_run",
       title: "Run Claude Code",
       description:
-        "Run `claude -p` with the given prompt in a working directory as a background job. Returns a job_id; fetch the result with claude_job_result.",
+        "Run `claude -p` with the given prompt in a working directory as a background job. Returns a job_id; fetch the result with claude_job_result. "
+        + "The job runs unattended, so permission_mode defaults to auto and no tool waits for an approval nobody can give.",
       inputSchema: {
         prompt: z.string().min(1),
         cwd: z.string(),
         model: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/).optional(),
-        permission_mode: z.enum(CLAUDE_PERMISSION_MODES).optional(),
+        permission_mode: z
+          .enum(CLAUDE_PERMISSION_MODES)
+          .optional()
+          .describe("Claude Code permission mode. Defaults to auto because the job runs unattended."),
         max_turns: z.number().int().min(1).max(200).optional(),
       },
       annotations: ann(false, false, false, true),
@@ -139,7 +145,7 @@ export function shellTools(ctx: AppCtx): ToolDef[] {
         const cwd = absPath(a.cwd);
         const args = ["-p", "--output-format", "text"];
         if (a.model) args.push("--model", a.model);
-        if (a.permission_mode) args.push("--permission-mode", a.permission_mode);
+        args.push("--permission-mode", a.permission_mode ?? CLAUDE_DEFAULT_PERMISSION_MODE);
         if (a.max_turns) args.push("--max-turns", String(a.max_turns));
         // The prompt goes through stdin so it can never be parsed as an option.
         const job = ctx.jobs.start({
