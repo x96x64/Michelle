@@ -28,6 +28,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - Authorization codes and tokens that have expired are now deleted from the database, so that it no longer grows without limit. Rows that refresh token reuse detection still needs are kept until they expire.
 
+- `scripts/install.sh` and `michelle-setup` now handle paths that contain `#`, `&` or `\` when they write the LaunchAgent files, and they boot out an agent that is already loaded before they start it again, instead of stopping with an error.
+
 ### Changed
 
 - Remote Control now starts with `--chrome`, so that its sessions can use Claude in Chrome, which Remote Control otherwise leaves off.

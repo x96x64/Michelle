@@ -16,11 +16,14 @@ LABELS=(local.michelle.server local.michelle.remote-control)
 
 ask() { local a; read -r -p "$1 [y/N] " a; [[ "$a" == [yY]* ]]; }
 
+# Escapes a value for use as the replacement text of a sed command that uses '#' as the delimiter.
+sed_escape() { printf '%s' "$1" | sed -e 's/[\\#&]/\\&/g'; }
+
 render() { # render <template> <dest>
-  sed -e "s#__APP__#$APP#g" \
-    -e "s#__SERVER_WORKDIR__#$HOME#g" \
-    -e "s#__RC_SCRIPT__#$RES/claude-remote-control#g" \
-    -e "s#__HOME__#$HOME#g" -e "s#__RC_WORKDIR__#$RC_WORKDIR#g" "$1" > "$2"
+  sed -e "s#__APP__#$(sed_escape "$APP")#g" \
+    -e "s#__SERVER_WORKDIR__#$(sed_escape "$HOME")#g" \
+    -e "s#__RC_SCRIPT__#$(sed_escape "$RES/claude-remote-control")#g" \
+    -e "s#__HOME__#$(sed_escape "$HOME")#g" -e "s#__RC_WORKDIR__#$(sed_escape "$RC_WORKDIR")#g" "$1" > "$2"
   plutil -lint "$2" >/dev/null
 }
 
@@ -46,9 +49,11 @@ setup() {
   done
 
   if ask "Start the server agent now (launchctl bootstrap gui/$UID_NUM)?"; then
+    launchctl bootout "gui/$UID_NUM/local.michelle.server" 2>/dev/null || true
     launchctl bootstrap "gui/$UID_NUM" "$LA/local.michelle.server.plist"
   fi
   if ask "Start the Remote Control agent now? (accept the one-time trust prompt in Terminal first)"; then
+    launchctl bootout "gui/$UID_NUM/local.michelle.remote-control" 2>/dev/null || true
     launchctl bootstrap "gui/$UID_NUM" "$LA/local.michelle.remote-control.plist"
   fi
 
