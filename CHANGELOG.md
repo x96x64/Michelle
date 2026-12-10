@@ -22,6 +22,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - `claude_run` now rejects model names that start with `-`, so that a model value cannot be read as a command-line option.
 
+- `start_chrome` now rejects a `profileDirectory` that contains `/`, `..` or a NUL character, in addition to one that starts with `-`.
+
 ### Changed
 
 - Remote Control now starts with `--chrome`, so that its sessions can use Claude in Chrome, which Remote Control otherwise leaves off.

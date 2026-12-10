@@ -54,6 +54,15 @@ describe("start_chrome (all side effects mocked)", () => {
     assert.equal(env.mac.spawned.length, 0);
   });
 
+  it("rejects unsafe profile directory names without launching", async () => {
+    for (const bad of ["-x", "../Other", "a/b", "a..b", "a\0b"]) {
+      const r = await mcp.call("start_chrome", { profileDirectory: bad });
+      assert.equal(r.isError, true, JSON.stringify(bad));
+    }
+    assert.equal(env.mac.callsTo("/usr/bin/open").length, 0);
+    assert.equal(env.mac.spawned.length, 0);
+  });
+
   it("falls back to a direct launch when open does not start Chrome", async () => {
     env.m.ctx.config.chrome = { launch: "open", profileDirectory: "Default", appPath: APP };
     const restore = spawnStartsChrome();

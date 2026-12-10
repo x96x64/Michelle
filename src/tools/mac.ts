@@ -60,7 +60,9 @@ export function macTools(ctx: AppCtx): ToolDef[] {
         }
         const cfg = ctx.config.chrome;
         const profile = a.profileDirectory ?? cfg.profileDirectory;
-        if (profile?.startsWith("-")) return fail("profileDirectory must not start with '-'");
+        if (profile && (profile.startsWith("-") || profile.includes("/") || profile.includes("..") || profile.includes("\0"))) {
+          return fail("profileDirectory must not start with '-' or contain '/', '..' or NUL");
+        }
         const profileArgs = profile ? [`--profile-directory=${profile}`] : [];
         const direct = () => ctx.deps.spawnDetached(`${cfg.appPath}/Contents/MacOS/Google Chrome`, profileArgs);
         let method: "open" | "direct" = cfg.launch;
