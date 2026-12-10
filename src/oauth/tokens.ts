@@ -4,6 +4,8 @@ import { randomToken, sha256Hex } from "../util.js";
 export const ACCESS_TTL_MS = 30 * 60 * 1000;
 export const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const CODE_TTL_MS = 60 * 1000;
+export const PRUNE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+export const PRUNE_INTERVAL_MS = 10 * 60 * 1000;
 export const SCOPE = "michelle";
 
 export interface IssuedTokens {
@@ -21,9 +23,26 @@ export interface AuthInfo {
 }
 
 export class TokenStore {
+  private lastPrune = 0;
+
   constructor(private db: Db, private now: () => number = Date.now) {}
 
+  /**
+   * Deletes rows that can no longer be used: anything expired for a week, and used or revoked rows once they
+   * have expired. Rows that are still within their lifetime stay, because reuse detection depends on them.
+   */
+  prune(): void {
+    const now = this.now();
+    if (now - this.lastPrune < PRUNE_INTERVAL_MS) return;
+    this.lastPrune = now;
+    this.db.prepare("DELETE FROM codes WHERE expires_at < ? OR (used = 1 AND expires_at < ?)").run(now - PRUNE_GRACE_MS, now);
+    this.db
+      .prepare("DELETE FROM tokens WHERE expires_at < ? OR ((used = 1 OR revoked = 1) AND expires_at < ?)")
+      .run(now - PRUNE_GRACE_MS, now);
+  }
+
   createCode(p: { clientId: string; redirectUri: string; codeChallenge: string; resource: string; scope: string }): string {
+    this.prune();
     const code = randomToken();
     this.db
       .prepare("INSERT INTO codes (hash, client_id, redirect_uri, code_challenge, resource, scope, family_id, expires_at) VALUES (?,?,?,?,?,?,?,?)")
@@ -64,6 +83,7 @@ export class TokenStore {
     ins.run(sha256Hex(access), "access", p.clientId, p.familyId, p.resource, p.scope, now + ACCESS_TTL_MS);
     ins.run(sha256Hex(refresh), "refresh", p.clientId, p.familyId, p.resource, p.scope, now + REFRESH_TTL_MS);
     this.db.prepare("DELETE FROM tokens WHERE expires_at < ? AND kind = 'access'").run(now - 86_400_000);
+    this.prune();
     return { access_token: access, token_type: "Bearer", expires_in: ACCESS_TTL_MS / 1000, refresh_token: refresh, scope: p.scope };
   }
 

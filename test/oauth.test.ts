@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { openDb } from "../src/db.js";
+import { resolveDirs } from "../src/paths.js";
+import { TokenStore } from "../src/oauth/tokens.js";
 import { defaultConfig } from "../src/config.js";
 import { after, before, describe, it } from "node:test";
 import { CIMD_MAX_BYTES, defaultMetadataFetcher } from "../src/oauth/clients.js";
@@ -422,6 +428,36 @@ describe("passphrase, CSRF, headers and lockout", () => {
     await authorize(env, id, { challenge, passphrase: "nope nope nope" });
     assert.equal(env.m.ctx.lockout.isGloballyLocked(), true);
     env.m.ctx.lockout.unlock();
+  });
+});
+
+describe("pruning of expired codes and tokens", () => {
+  it("removes expired and used rows but keeps rows that reuse detection still needs", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "michelle-prune-"));
+    const db = openDb(resolveDirs({ MICHELLE_HOME: home } as any));
+    try {
+      const clock = { t: 1_000_000_000_000 };
+      const store = new TokenStore(db, () => clock.t);
+      const code = store.createCode({ clientId: "c", redirectUri: "r", codeChallenge: "x", resource: "res", scope: "michelle" });
+      assert.equal(store.consumeCode(code).ok, true);
+      const first = store.issue({ clientId: "c", familyId: "f", resource: "res", scope: "michelle" });
+      const second = store.rotate(first.refresh_token, "c", "res");
+      assert.equal(second.ok, true);
+      const count = (t: string) => (db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get() as any).n as number;
+      // Within lifetime: the used refresh token and the used code remain, so that reuse still revokes the family.
+      clock.t += 11 * 60_000;
+      store.issue({ clientId: "c", familyId: "g", resource: "res", scope: "michelle" });
+      assert.equal(count("codes"), 0, "used code is gone after it expired");
+      assert.equal(store.rotate(first.refresh_token, "c", "res").ok, false);
+      assert.equal(count("tokens"), 6);
+      // A month later, expired used or revoked rows are removed; an expired but unused row is kept for a week.
+      clock.t += 31 * 24 * 3600_000;
+      store.issue({ clientId: "c", familyId: "h", resource: "res", scope: "michelle" });
+      assert.equal(count("tokens"), 3);
+    } finally {
+      db.close();
+      fs.rmSync(home, { recursive: true, force: true });
+    }
   });
 });
 
