@@ -10,6 +10,10 @@ All notable changes to this project are documented in this file. The format is b
 
 - The README describes how to use Michelle from Claude Duet, which calls Michelle's tools through the connector of the Claude account without further setup.
 
+### Fixed
+
+- Passphrase checks on the sign-in page now run one at a time, so that concurrent requests can no longer exceed the lockout limits by passing the check before earlier failures are recorded.
+
 ### Changed
 
 - Remote Control now starts with `--chrome`, so that its sessions can use Claude in Chrome, which Remote Control otherwise leaves off.

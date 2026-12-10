@@ -1,11 +1,13 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import fs from "node:fs";
 import type { AppCtx } from "../context.js";
-import { HttpError, randomToken, readBody, safeEqual, sendJson, sha256B64Url } from "../util.js";
+import { HttpError, Mutex, randomToken, readBody, safeEqual, sendJson, sha256B64Url } from "../util.js";
 import { OAuthError } from "./clients.js";
 import { hasPassphrase, checkPassphrase } from "./passphrase.js";
 import { isAllowedRedirectUri } from "./redirect.js";
 import { SCOPE } from "./tokens.js";
+
+const passphraseGate = new Mutex();
 
 const NO_STORE = { "Cache-Control": "no-store", Pragma: "no-cache" };
 
@@ -231,19 +233,27 @@ export async function handleAuthorize(ctx: AppCtx, req: IncomingMessage, res: Se
   }
   if (!hasPassphrase(ctx.db)) return errorPage(res, 503, "No passphrase is set. Run `michelle passphrase set` on the Mac first.");
   const ip = clientIp(ctx, req);
-  const lock = ctx.lockout.check(client.client_id, ip);
-  if (lock) {
+  const pass = form.get("passphrase") ?? "";
+  // Serialize attempts so that each one sees the failures recorded by the previous ones.
+  const outcome = await passphraseGate.run(async () => {
+    const lock = ctx.lockout.check(client.client_id, ip);
+    if (lock) return lock;
+    if (!pass || pass.length > 1024 || !(await checkPassphrase(ctx.db, pass))) {
+      ctx.lockout.recordFailure(client.client_id, ip);
+      return "failed" as const;
+    }
+    return "ok" as const;
+  });
+  if (outcome === "failed") {
+    ctx.log(`Authorization failed for client ${client.client_id.slice(0, 8)}`);
+    return renderForm(ctx, res, params, client.client_name, csrf, "Incorrect passphrase.", 401);
+  }
+  if (outcome !== "ok") {
     const msg =
-      lock === "global"
+      outcome === "global"
         ? "Sign-in is locked after repeated failures. Run `michelle unlock` on the Mac."
         : "Too many failed attempts. Try again in 15 minutes.";
     return renderForm(ctx, res, params, client.client_name, csrf, msg, 429);
-  }
-  const pass = form.get("passphrase") ?? "";
-  if (!pass || pass.length > 1024 || !(await checkPassphrase(ctx.db, pass))) {
-    ctx.lockout.recordFailure(client.client_id, ip);
-    ctx.log(`Authorization failed for client ${client.client_id.slice(0, 8)}`);
-    return renderForm(ctx, res, params, client.client_name, csrf, "Incorrect passphrase.", 401);
   }
   const code = ctx.tokens.createCode({
     clientId: client.client_id,

@@ -5,7 +5,7 @@ import { after, before, describe, it } from "node:test";
 import { CIMD_MAX_BYTES, defaultMetadataFetcher } from "../src/oauth/clients.js";
 import { signInFormCsp } from "../src/oauth/http.js";
 import { isAllowedRedirectUri } from "../src/oauth/redirect.js";
-import { isPrivateIp } from "../src/util.js";
+import { Mutex, isPrivateIp } from "../src/util.js";
 import { PASSPHRASE, REDIRECT, authorize, fullLogin, pkce, register, startTestServer, tokenRequest, type TestEnv } from "./helpers.js";
 
 describe("metadata and 401", () => {
@@ -414,6 +414,54 @@ describe("passphrase, CSRF, headers and lockout", () => {
     await authorize(env, id, { challenge, passphrase: "nope nope nope" });
     assert.equal(env.m.ctx.lockout.isGloballyLocked(), true);
     env.m.ctx.lockout.unlock();
+  });
+});
+
+describe("concurrent passphrase attempts", () => {
+  it("enforces the client limit when wrong passphrases are posted in parallel", async () => {
+    const env = await startTestServer();
+    try {
+      const id = await register(env.base);
+      const { challenge } = pkce();
+      const q = new URLSearchParams({ response_type: "code", client_id: id, redirect_uri: REDIRECT, code_challenge: challenge, code_challenge_method: "S256", resource: `${env.base}/mcp` });
+      const html = await (await fetch(`${env.base}/oauth/authorize?${q}`)).text();
+      const csrf = /name="csrf" value="([^"]+)"/.exec(html)![1];
+      const post = async () => {
+        const r = await fetch(`${env.base}/oauth/authorize`, {
+          method: "POST", redirect: "manual",
+          headers: { "Content-Type": "application/x-www-form-urlencoded", Origin: new URL(env.base).origin, Cookie: `michelle_csrf=${csrf}` },
+          body: new URLSearchParams({ client_id: id, redirect_uri: REDIRECT, code_challenge: challenge, resource: `${env.base}/mcp`, csrf, passphrase: "wrong wrong wrong", decision: "approve" }),
+        });
+        return r.status;
+      };
+      const statuses = await Promise.all(Array.from({ length: 20 }, post));
+      assert.equal(statuses.filter((s) => s === 401).length, 5);
+      assert.equal(statuses.filter((s) => s === 429).length, 15);
+    } finally {
+      await env.cleanup();
+    }
+  });
+});
+
+describe("Mutex", () => {
+  it("runs tasks one at a time in order", async () => {
+    const m = new Mutex();
+    const events: string[] = [];
+    const task = (name: string, ms: number) => m.run(async () => {
+      events.push(`start ${name}`);
+      await new Promise((r) => setTimeout(r, ms));
+      events.push(`end ${name}`);
+      return name;
+    });
+    const out = await Promise.all([task("a", 20), task("b", 1), task("c", 1)]);
+    assert.deepEqual(out, ["a", "b", "c"]);
+    assert.deepEqual(events, ["start a", "end a", "start b", "end b", "start c", "end c"]);
+  });
+
+  it("releases the lock when a task throws", async () => {
+    const m = new Mutex();
+    await assert.rejects(m.run(async () => { throw new Error("boom"); }), /boom/);
+    assert.equal(await m.run(async () => "next"), "next");
   });
 });
 
