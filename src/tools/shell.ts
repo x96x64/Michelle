@@ -7,7 +7,7 @@ import { resolveClaude } from "../platform.js";
 
 // Used when claude_run gets no permission_mode: the job runs unattended, so a mode that asks would only deny tools.
 const CLAUDE_DEFAULT_PERMISSION_MODE = "auto";
-const CLAUDE_PERMISSION_MODES = ["default", "acceptEdits", "plan", "dontAsk", "auto"] as const;
+const CLAUDE_PERMISSION_MODES = ["manual", "acceptEdits", "plan", "dontAsk", "auto"] as const;
 
 export function shellTools(ctx: AppCtx): ToolDef[] {
   const { limits } = ctx.config;

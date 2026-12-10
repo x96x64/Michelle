@@ -304,7 +304,7 @@ describe("shell and job tools (real shell, temp dir)", () => {
   it("claude_run passes explicit permission modes through and rejects unknown ones", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "michelle-claude-"));
     try {
-      for (const mode of ["default", "acceptEdits", "plan", "dontAsk", "auto"]) {
+      for (const mode of ["manual", "acceptEdits", "plan", "dontAsk", "auto"]) {
         const before = spawned.length;
         parse(await mcp.callText("claude_run", { prompt: "hi", cwd: dir, permission_mode: mode }));
         await sleep(300);
