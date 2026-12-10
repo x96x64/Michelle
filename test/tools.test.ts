@@ -253,6 +253,16 @@ describe("shell and job tools (real shell, temp dir)", () => {
     assert.ok(r.stdout.length < 300_000);
   });
 
+  it("run_command stops at the byte cap without splitting a multi-byte character", async () => {
+    const cap = env.m.ctx.config.limits.outputBytes;
+    // Each line is 3 bytes and the cap is 1 mod 3, so the cap falls inside the first byte of a two-byte character.
+    assert.equal(cap % 3, 1);
+    const r = parse(await mcp.callText("run_command", { command: `yes 'é' | head -c ${cap * 2}` }));
+    assert.equal(r.truncated, true);
+    assert.equal(Buffer.byteLength(r.stdout), cap - 1);
+    assert.ok(!r.stdout.includes("\ufffd"));
+  });
+
   it("start_job, get_job_output, list_jobs, stop_job", async () => {
     const j = parse(await mcp.callText("start_job", { command: "echo started; sleep 30" }));
     assert.ok(j.job_id);

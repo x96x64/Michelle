@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AppCtx } from "../context.js";
-import { absPath, fail, json, text, truncate } from "./helpers.js";
+import { absPath, decodeUtf8, fail, json, text, truncate } from "./helpers.js";
 import { describeJob, spawnShell } from "./jobs.js";
 import type { ToolDef } from "./registry.js";
 import { resolveClaude } from "../platform.js";
@@ -23,17 +23,24 @@ export function shellTools(ctx: AppCtx): ToolDef[] {
         const cwd = a.cwd ? absPath(a.cwd) : undefined;
         const child = spawnShell(ctx.config.shell, a.command, cwd);
         const cap = limits.outputBytes;
-        let out = "";
-        let err = "";
         let truncated = false;
-        child.stdout?.on("data", (d: Buffer) => {
-          if (out.length < cap) out += d.toString();
-          else truncated = true;
-        });
-        child.stderr?.on("data", (d: Buffer) => {
-          if (err.length < cap) err += d.toString();
-          else truncated = true;
-        });
+        const collect = () => {
+          const chunks: Buffer[] = [];
+          let size = 0;
+          return {
+            add(d: Buffer) {
+              const room = cap - size;
+              if (room > 0) chunks.push(d.length > room ? d.subarray(0, room) : d);
+              if (d.length > room) truncated = true;
+              size += Math.max(0, Math.min(d.length, room));
+            },
+            text: () => decodeUtf8(Buffer.concat(chunks)),
+          };
+        };
+        const out = collect();
+        const err = collect();
+        child.stdout?.on("data", (d: Buffer) => out.add(d));
+        child.stderr?.on("data", (d: Buffer) => err.add(d));
         child.stdin?.end();
         let timedOut = false;
         const timer = setTimeout(() => {
@@ -49,8 +56,8 @@ export function shellTools(ctx: AppCtx): ToolDef[] {
           child.on("close", (code, signal) => resolve({ code, signal }));
         });
         clearTimeout(timer);
-        const o = truncate(out, cap);
-        const e = truncate(err, cap);
+        const o = truncate(out.text(), cap);
+        const e = truncate(err.text(), cap);
         const payload = {
           exit_code: result.code,
           signal: result.signal,

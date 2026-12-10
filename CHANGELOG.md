@@ -16,6 +16,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - `move_path` with `overwrite=true` now replaces an existing non-empty directory, and refuses to run when the source and the destination are the same path or one contains the other.
 
+- `run_command` now keeps at most the configured number of bytes of each output stream, where it counted characters per chunk and could exceed the limit, and it no longer ends the output with a broken multi-byte character.
+
 ### Changed
 
 - Remote Control now starts with `--chrome`, so that its sessions can use Claude in Chrome, which Remote Control otherwise leaves off.
