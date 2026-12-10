@@ -43,6 +43,12 @@ therefore feeds `script` from a pipe that never ends. Run from a terminal, the w
 `claude` cannot be found, the wrapper writes the reason to its log and to standard error, shows a notification at most
 once an hour and exits with status 78.
 
+The wrapper logs a line with a UTC time to `remote-control-wrapper.log` just before each start, because
+`remote-control.log` has no timestamps. When a terminal session of `claude remote-control` or `claude --remote-control`
+already serves the working directory, Remote Control prints "This folder is already served by a terminal `claude
+remote-control` on this device" and exits with status 69. This is expected: launchd starts it again every 30 seconds,
+and it runs as soon as the terminal session ends. Use another working directory (`RC_WORKDIR`) to run both at once.
+
 The first start needs a one-time consent and a workspace trust answer, which you give by running `claude remote-control`
 once in Terminal. Remote Control needs a claude.ai subscription login; API keys and long-lived tokens do not work.
 

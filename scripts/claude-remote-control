@@ -64,6 +64,11 @@ ARGS=(remote-control --name "Michelle" --spawn same-dir --capacity 4 --permissio
 # caffeinate keeps the Mac from idle sleep while Remote Control runs (-s also prevents system sleep on
 # AC power), so that sessions do not depend on another app, such as the Claude app, holding an assertion.
 CAFFEINATE=(/usr/bin/caffeinate -i -s)
+# The script replaces itself with Remote Control (exec), so it cannot log the exit status. This line dates each
+# start in the log. If the next line is "Error: This folder is already served by a terminal `claude remote-control`",
+# Remote Control exited with status 69: another session serves the working directory, and launchd retries every
+# 30 seconds until that session ends.
+log "starting Remote Control with $CLAUDE in $PWD"
 if [ -t 0 ]; then
   exec "${CAFFEINATE[@]}" "$CLAUDE" "${ARGS[@]}"
 fi
