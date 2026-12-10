@@ -11,6 +11,7 @@ All notable changes to this project are documented in this file. The format is b
 ### Changed
 
 - Remote Control now starts with `--chrome`, so that its sessions can use Claude in Chrome, which Remote Control otherwise leaves off.
+- The Remote Control wrapper now waits until `api.anthropic.com` resolves before it starts Remote Control, so that after a network outage Remote Control starts within 5 seconds of the network returning instead of failing and being restarted by launchd every 30 seconds.
 - Remote Control now starts new sessions in auto mode (`--permission-mode auto`) instead of the default mode, so that they ask for approval less often while the maintainer is away from the Mac.
 
 ## [0.1.0] - 2026-12-09

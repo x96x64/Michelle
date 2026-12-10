@@ -30,6 +30,10 @@ executable, so that it keeps working when nvm switches the Node.js version, and 
 "Michelle" --spawn same-dir --capacity 4 --permission-mode auto --chrome`. The `--chrome` option turns on Claude in
 Chrome for the sessions that Remote Control starts; without it, those sessions start with Claude in Chrome off.
 
+Before it starts Remote Control, the wrapper waits until `api.anthropic.com` resolves and checks again every 5 seconds.
+Without the network Remote Control exits at once, so launchd would otherwise restart it every 30 seconds until the
+network returned.
+
 Remote Control refuses to start without a terminal, so the wrapper gives it a pseudo-terminal with `/usr/bin/script -q
 /dev/null`. The standard input of a launchd job is `/dev/null`, and `script` forwards its end of file into the
 pseudo-terminal, which would make Remote Control exit with status 0 right after it reports that it is ready. The wrapper
