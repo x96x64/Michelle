@@ -128,7 +128,7 @@ export function shellTools(ctx: AppCtx): ToolDef[] {
       inputSchema: {
         prompt: z.string().min(1),
         cwd: z.string(),
-        model: z.string().regex(/^[A-Za-z0-9._:-]+$/).optional(),
+        model: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/).optional(),
         permission_mode: z.enum(CLAUDE_PERMISSION_MODES).optional(),
         max_turns: z.number().int().min(1).max(200).optional(),
       },

@@ -20,6 +20,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - Truncated tool output no longer ends with a replacement character when the limit falls inside a multi-byte character.
 
+- `claude_run` now rejects model names that start with `-`, so that a model value cannot be read as a command-line option.
+
 ### Changed
 
 - Remote Control now starts with `--chrome`, so that its sessions can use Claude in Chrome, which Remote Control otherwise leaves off.

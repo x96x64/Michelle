@@ -323,6 +323,8 @@ describe("shell and job tools (real shell, temp dir)", () => {
       assert.match(r.content[0].text, /not found/);
       const bad = await mcp.rpc("tools/call", { name: "claude_run", arguments: { prompt: "hi", cwd: os.tmpdir(), model: "a b; rm" } });
       assert.ok(bad.error || bad.result?.isError);
+      const dash = await mcp.rpc("tools/call", { name: "claude_run", arguments: { prompt: "hi", cwd: os.tmpdir(), model: "--dangerous" } });
+      assert.ok(dash.error || dash.result?.isError);
     } finally {
       await e2.cleanup();
     }
