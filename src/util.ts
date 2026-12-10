@@ -43,6 +43,25 @@ export function sendJson(res: ServerResponse, status: number, body: unknown, hea
   res.end(data);
 }
 
+/** Expands an IPv6 address into eight 16-bit groups, or returns undefined when it cannot be parsed. */
+function ipv6Groups(ip: string): number[] | undefined {
+  let l = ip.toLowerCase().split("%")[0];
+  const dotted = l.match(/^(.*:)(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (dotted) {
+    const [x, y, z, w] = dotted.slice(2).map(Number);
+    l = `${dotted[1]}${((x << 8) | y).toString(16)}:${((z << 8) | w).toString(16)}`;
+  }
+  const halves = l.split("::");
+  if (halves.length > 2) return undefined;
+  const parse = (h: string) => (h === "" ? [] : h.split(":").map((x) => parseInt(x, 16)));
+  const head = parse(halves[0]);
+  const tail = halves.length === 2 ? parse(halves[1]) : [];
+  const fill = 8 - head.length - tail.length;
+  if (halves.length === 2 ? fill < 0 : fill !== 0) return undefined;
+  const all = [...head, ...Array(halves.length === 2 ? fill : 0).fill(0), ...tail];
+  return all.length === 8 && all.every((x) => Number.isInteger(x) && x >= 0 && x <= 0xffff) ? all : undefined;
+}
+
 export function isPrivateIp(ip: string): boolean {
   const family = net.isIP(ip);
   if (family === 4) {
@@ -58,12 +77,16 @@ export function isPrivateIp(ip: string): boolean {
     );
   }
   if (family === 6) {
-    const l = ip.toLowerCase();
-    if (l === "::" || l === "::1") return true;
-    const mapped = l.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return isPrivateIp(mapped[1]);
-    if (/^::ffff:[0-9a-f]+:[0-9a-f]+$/.test(l)) return true;
-    return /^f[cd]/.test(l) || /^fe[89ab]/.test(l) || /^ff/.test(l) || l.startsWith("64:ff9b:") || l.startsWith("2001:db8");
+    const g = ipv6Groups(ip);
+    if (!g) return true;
+    const v4 = (hi: number, lo: number) => isPrivateIp(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+    // IPv4-compatible (::a.b.c.d, which includes :: and ::1) and IPv4-mapped (::ffff:a.b.c.d) addresses.
+    if (g.slice(0, 5).every((x) => x === 0) && (g[5] === 0 || g[5] === 0xffff)) return v4(g[6], g[7]);
+    // 6to4 addresses carry the IPv4 address in bits 16 to 47.
+    if (g[0] === 0x2002) return v4(g[1], g[2]);
+    // NAT64 (64:ff9b::/96 and the local-use prefix) is refused as a whole.
+    if (g[0] === 0x64 && g[1] === 0xff9b) return true;
+    return (g[0] & 0xfe00) === 0xfc00 || (g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xff00) === 0xff00 || (g[0] === 0x2001 && g[1] === 0xdb8);
   }
   return true;
 }

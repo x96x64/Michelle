@@ -86,6 +86,14 @@ describe("redirect allowlist unit", () => {
     for (const ip of ["8.8.8.8", "1.1.1.1", "2606:4700::1111"]) assert.equal(isPrivateIp(ip), false, ip);
   });
 
+  it("isPrivateIp judges IPv4 addresses embedded in IPv6 forms", () => {
+    const priv = ["::127.0.0.1", "::7f00:1", "::a00:1", "::ffff:7f00:1", "::ffff:a9fe:101", "0:0:0:0:0:ffff:c0a8:1",
+      "2002:7f00:1::1", "2002:c0a8:101::", "64:ff9b::7f00:1", "64:ff9b::808:808", "::ffff:127.0.0.1"];
+    for (const ip of priv) assert.equal(isPrivateIp(ip), true, ip);
+    const pub = ["::ffff:808:808", "::ffff:8.8.8.8", "::808:808", "2002:808:808::1", "2606:4700::1111"];
+    for (const ip of pub) assert.equal(isPrivateIp(ip), false, ip);
+  });
+
   it("default CIMD fetcher refuses non-HTTPS and private literal hosts without network access", async () => {
     await assert.rejects(defaultMetadataFetcher("http://example.com/x"), /https/);
     await assert.rejects(defaultMetadataFetcher("https://127.0.0.1/x"), /private/);

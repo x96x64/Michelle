@@ -24,6 +24,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - `start_chrome` now rejects a `profileDirectory` that contains `/`, `..` or a NUL character, in addition to one that starts with `-`.
 
+- Client metadata fetches now also refuse private IPv4 addresses written as IPv4-compatible IPv6 (`::127.0.0.1`, `::7f00:1`), as hexadecimal IPv4-mapped IPv6 (`::ffff:7f00:1`) and as 6to4 addresses (`2002::/16`).
+
 ### Changed
 
 - Remote Control now starts with `--chrome`, so that its sessions can use Claude in Chrome, which Remote Control otherwise leaves off.
