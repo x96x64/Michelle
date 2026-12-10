@@ -10,6 +10,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - The README describes how to use Michelle from Claude Duet, which calls Michelle's tools through the connector of the Claude account without further setup.
 
+- The optional LaunchAgent `local.michelle.tether` and `scripts/michelle-tether-fallback` join an iPhone Personal Hotspot when the Mac has been offline for about 45 seconds. `scripts/install.sh` and `michelle-setup` write the agent only when `TETHER_SSID` is set.
+
 ### Fixed
 
 - Passphrase checks on the sign-in page now run one at a time, so that concurrent requests can no longer exceed the lockout limits by passing the check before earlier failures are recorded.

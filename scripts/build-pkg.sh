@@ -51,9 +51,10 @@ cp "$REPO/package.json" "$RES/app/package.json"
 cp -R "$STAGE/node_modules" "$RES/app/node_modules"
 chmod +x "$RES/app/dist/src/cli.js"
 cp -X "$REPO/scripts/claude-remote-control" "$RES/claude-remote-control"
+cp -X "$REPO/scripts/michelle-tether-fallback" "$RES/michelle-tether-fallback"
 cp -X "$REPO/scripts/michelle-setup" "$RES/bin/michelle-setup"
 cp -X "$REPO"/launchd/*.plist "$RES/launchd/"
-chmod +x "$RES/claude-remote-control" "$RES/bin/michelle-setup"
+chmod +x "$RES/claude-remote-control" "$RES/michelle-tether-fallback" "$RES/bin/michelle-setup"
 find "$APP" -name .DS_Store -delete
 
 echo "Signing (ad hoc)..."

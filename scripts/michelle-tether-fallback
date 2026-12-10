@@ -1,0 +1,70 @@
+#!/bin/bash
+# Optional component of Michelle, run by the LaunchAgent local.michelle.tether (launchd/local.michelle.tether.plist).
+# When the Mac cannot reach api.anthropic.com for about 45 seconds (FAILS_NEEDED x INTERVAL below), it joins the
+# iPhone's Personal Hotspot. While on a hotspot that this script joined, it tries every 15 minutes to return to an
+# ordinary Wi-Fi network by switching Wi-Fi off and on, and goes back to the hotspot if that leaves the Mac offline.
+# TETHER_SSID names the hotspot (default "iPhone"), TETHER_IFACE the Wi-Fi interface (default en0). Set
+# TETHER_DRY_RUN=1 to log the actions without taking them. The hotspot must already be a known network of this Mac,
+# so that macOS can join it with the password stored in the keychain.
+set -u
+SSID="${TETHER_SSID:-iPhone}"
+IFACE="${TETHER_IFACE:-en0}"
+INTERVAL=15
+FAILS_NEEDED=3
+RETURN_AFTER=900
+HOTSPOT_GATEWAY=172.20.10.1
+LOG="$HOME/Library/Logs/Michelle/tether.log"
+mkdir -p -m 700 "$(dirname "$LOG")"
+
+log() { echo "$(date '+%Y-%m-%dT%H:%M:%S%z') $*" >> "$LOG"; }
+run() { if [ "${TETHER_DRY_RUN:-0}" = 1 ]; then log "dry run: $*"; else "$@" >> "$LOG" 2>&1; fi; }
+online() {
+  [ "$(/usr/bin/curl -s -m 5 -o /dev/null -w '%{http_code}' https://api.anthropic.com/ 2>/dev/null)" != 000 ]
+}
+on_hotspot() { [ "$(/sbin/route -n get default 2>/dev/null | awk '/gateway:/{print $2}')" = "$HOTSPOT_GATEWAY" ]; }
+
+wait_online() {
+  local i
+  for i in $(seq 1 "$1"); do online && return 0; sleep 3; done
+  return 1
+}
+
+join_hotspot() {
+  log "offline for about $((FAILS_NEEDED * INTERVAL))s; joining $SSID"
+  /usr/sbin/networksetup -getairportpower "$IFACE" | grep -q On \
+    || run /usr/sbin/networksetup -setairportpower "$IFACE" on
+  run /usr/sbin/networksetup -setairportnetwork "$IFACE" "$SSID"
+  if wait_online 10; then
+    log "online through $SSID"; joined_at=$(date +%s); switched=1
+  else
+    log "still offline after joining $SSID"
+  fi
+}
+
+try_return() {
+  log "on $SSID for $(( $(date +%s) - joined_at ))s; trying to return to Wi-Fi"
+  run /usr/sbin/networksetup -setairportpower "$IFACE" off
+  sleep 3
+  run /usr/sbin/networksetup -setairportpower "$IFACE" on
+  if wait_online 10 && ! on_hotspot; then log "back on ordinary Wi-Fi"; switched=0; return; fi
+  on_hotspot && { log "macOS joined $SSID again"; joined_at=$(date +%s); return; }
+  join_hotspot
+}
+
+log "started (ssid=$SSID iface=$IFACE dry_run=${TETHER_DRY_RUN:-0})"
+fails=0
+switched=0
+joined_at=$(date +%s)
+while true; do
+  if online; then
+    fails=0
+    if [ "$switched" = 1 ] && on_hotspot && [ $(( $(date +%s) - joined_at )) -ge "$RETURN_AFTER" ]; then try_return; fi
+  else
+    fails=$((fails + 1))
+    if [ "$fails" -ge "$FAILS_NEEDED" ]; then
+      if on_hotspot; then log "offline on $SSID"; else join_hotspot; fi
+      fails=0
+    fi
+  fi
+  sleep "$INTERVAL"
+done

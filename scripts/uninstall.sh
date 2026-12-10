@@ -8,7 +8,8 @@ if ask "Reset the Tailscale Funnel (tailscale funnel reset)?"; then
   t=/usr/local/bin/tailscale
   if [ -x "$t" ]; then "$t" funnel reset; else TAILSCALE_BE_CLI=1 /Applications/Tailscale.app/Contents/MacOS/Tailscale funnel reset; fi
 fi
-for label in local.michelle.server local.michelle.remote-control; do
+for label in local.michelle.server local.michelle.remote-control local.michelle.tether; do
+  [ "$label" = local.michelle.tether ] && [ ! -f "$LA/$label.plist" ] && continue
   if ask "Stop and remove the $label agent?"; then
     launchctl bootout "gui/$(id -u)/$label" 2>/dev/null
     rm -f "$LA/$label.plist"

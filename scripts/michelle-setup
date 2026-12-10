@@ -1,7 +1,8 @@
 #!/bin/bash
 # Per-user setup for the Michelle installer package. Installed as Michelle.app/Contents/Resources/bin/michelle-setup.
 # Every step that writes outside the app bundle asks first. Nothing here runs automatically.
-# Usage: michelle-setup [--uninstall]
+# Usage: [TETHER_SSID=<hotspot name>] michelle-setup [--uninstall]
+# The optional hotspot fallback agent (local.michelle.tether) is offered only when TETHER_SSID is set.
 set -euo pipefail
 
 RES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,10 +20,15 @@ ask() { local a; read -r -p "$1 [y/N] " a; [[ "$a" == [yY]* ]]; }
 # Escapes a value for use as the replacement text of a sed command that uses '#' as the delimiter.
 sed_escape() { printf '%s' "$1" | sed -e 's/[\\#&]/\\&/g'; }
 
+# Escapes a value for use as text in an XML property list.
+xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+
 render() { # render <template> <dest>
   sed -e "s#__APP__#$(sed_escape "$APP")#g" \
     -e "s#__SERVER_WORKDIR__#$(sed_escape "$HOME")#g" \
     -e "s#__RC_SCRIPT__#$(sed_escape "$RES/claude-remote-control")#g" \
+    -e "s#__TETHER_SCRIPT__#$(sed_escape "$RES/michelle-tether-fallback")#g" \
+    -e "s#__TETHER_SSID__#$(sed_escape "$(xml_escape "${TETHER_SSID:-}")")#g" \
     -e "s#__HOME__#$(sed_escape "$HOME")#g" -e "s#__RC_WORKDIR__#$(sed_escape "$RC_WORKDIR")#g" "$1" > "$2"
   plutil -lint "$2" >/dev/null
 }
@@ -48,6 +54,11 @@ setup() {
     fi
   done
 
+  if [ -n "${TETHER_SSID:-}" ] && ask "Write $LA/local.michelle.tether.plist for TETHER_SSID (does not start it)?"; then
+    mkdir -p "$LA"
+    render "$RES/launchd/local.michelle.tether.plist" "$LA/local.michelle.tether.plist"
+  fi
+
   if ask "Start the server agent now (launchctl bootstrap gui/$UID_NUM)?"; then
     launchctl bootout "gui/$UID_NUM/local.michelle.server" 2>/dev/null || true
     launchctl bootstrap "gui/$UID_NUM" "$LA/local.michelle.server.plist"
@@ -55,6 +66,10 @@ setup() {
   if ask "Start the Remote Control agent now? (accept the one-time trust prompt in Terminal first)"; then
     launchctl bootout "gui/$UID_NUM/local.michelle.remote-control" 2>/dev/null || true
     launchctl bootstrap "gui/$UID_NUM" "$LA/local.michelle.remote-control.plist"
+  fi
+  if [ -f "$LA/local.michelle.tether.plist" ] && ask "Start the hotspot fallback agent now?"; then
+    launchctl bootout "gui/$UID_NUM/local.michelle.tether" 2>/dev/null || true
+    launchctl bootstrap "gui/$UID_NUM" "$LA/local.michelle.tether.plist"
   fi
 
   cat <<MSG
@@ -65,7 +80,8 @@ MSG
 
 uninstall() {
   set +e
-  for label in "${LABELS[@]}"; do
+  for label in "${LABELS[@]}" local.michelle.tether; do
+    [ "$label" = local.michelle.tether ] && [ ! -f "$LA/$label.plist" ] && continue
     if ask "Stop and remove the $label agent?"; then
       launchctl bootout "gui/$UID_NUM/$label" 2>/dev/null
       rm -f "$LA/$label.plist"

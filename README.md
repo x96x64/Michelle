@@ -80,7 +80,7 @@ The package is neither signed with a Developer ID nor notarized, so Gatekeeper b
 xattr -d com.apple.quarantine ~/Downloads/Michelle-<version>.pkg
 ```
 
-Then run the per-user setup. It asks before each step: creating the data and log directories, linking `~/.local/bin/michelle`, writing the two LaunchAgent plists and starting them. The Remote Control working directory defaults to your home folder; set `RC_WORKDIR=/path` to change it.
+Then run the per-user setup. It asks before each step: creating the data and log directories, linking `~/.local/bin/michelle`, writing the two LaunchAgent plists and starting them. The Remote Control working directory defaults to your home folder; set `RC_WORKDIR=/path` to change it. Set `TETHER_SSID` to the name of your iPhone hotspot to also install the optional hotspot fallback agent `local.michelle.tether`, which joins that hotspot when the Mac has been offline for about 45 seconds; without it the agent is skipped.
 
 ```bash
 /Applications/Michelle.app/Contents/Resources/bin/michelle-setup
@@ -113,7 +113,7 @@ git clone https://github.com/x96x64/Michelle.git && cd Michelle
 scripts/install.sh
 ```
 
-The script resolves the repository location from its own path, builds the project and the launcher app, and asks before every step that writes outside the repository: copying `Michelle.app` to `~/Applications`, creating the data and log directories, linking `~/.local/bin/michelle`, writing the two LaunchAgent plists, and starting them. The plists in `launchd/` are templates; `__APP__`, `__SERVER_WORKDIR__`, `__RC_SCRIPT__`, `__HOME__` and `__RC_WORKDIR__` are replaced when they are installed. The Remote Control working directory defaults to the parent of the repository; set `RC_WORKDIR=/path` to change it.
+The script resolves the repository location from its own path, builds the project and the launcher app, and asks before every step that writes outside the repository: copying `Michelle.app` to `~/Applications`, creating the data and log directories, linking `~/.local/bin/michelle`, writing the two LaunchAgent plists, and starting them. The plists in `launchd/` are templates; `__APP__`, `__SERVER_WORKDIR__`, `__RC_SCRIPT__`, `__HOME__`, `__RC_WORKDIR__`, `__TETHER_SCRIPT__` and `__TETHER_SSID__` are replaced when they are installed. The Remote Control working directory defaults to the parent of the repository; set `RC_WORKDIR=/path` to change it. The optional agent `local.michelle.tether` (`scripts/michelle-tether-fallback`) is written only when `TETHER_SSID` names your iPhone hotspot, for example `TETHER_SSID='<hotspot name>' scripts/install.sh`; it joins that hotspot when the Mac has been offline for about 45 seconds (see [docs/architecture.md](https://github.com/x96x64/Michelle/blob/main/docs/architecture.md)).
 
 Then set the passphrase (at least 12 characters; input is hidden):
 
@@ -122,7 +122,7 @@ michelle passphrase set
 ```
 
 
-To uninstall, run `scripts/uninstall.sh`. Each step asks first: Funnel reset, both agents, the CLI link, the app, and optionally the data and logs. Also remove the app from the System Settings privacy lists and delete the connector in claude.ai.
+To uninstall, run `scripts/uninstall.sh`. Each step asks first: Funnel reset, the agents (including the hotspot fallback agent, if installed), the CLI link, the app, and optionally the data and logs. Also remove the app from the System Settings privacy lists and delete the connector in claude.ai.
 
 ## Configuration
 

@@ -52,6 +52,17 @@ and it runs as soon as the terminal session ends. Use another working directory 
 The first start needs a one-time consent and a workspace trust answer, which you give by running `claude remote-control`
 once in Terminal. Remote Control needs a claude.ai subscription login; API keys and long-lived tokens do not work.
 
+## Hotspot Fallback
+
+The optional LaunchAgent `local.michelle.tether` runs `scripts/michelle-tether-fallback`. It checks every 15 seconds
+whether `api.anthropic.com` answers. After three failed checks in a row (about 45 seconds, `FAILS_NEEDED` times
+`INTERVAL` in the script), it joins the Personal Hotspot of an iPhone with `networksetup -setairportnetwork`. While it
+is on a hotspot that it joined, it tries every 15 minutes to return to an ordinary Wi-Fi network by switching Wi-Fi off
+and on, and it rejoins the hotspot if that leaves the Mac offline. The agent is specific to a phone hotspot, so the
+installers write it only when `TETHER_SSID` names the hotspot (`TETHER_SSID='<hotspot name>' scripts/install.sh`). The
+hotspot must already be a known network, because macOS joins it with the password in the keychain. The script logs its
+actions to `~/Library/Logs/Michelle/tether.log`; `TETHER_DRY_RUN=1` logs them without taking them.
+
 ## Remote MCP Server
 
 The server is a Node.js 24 process written in TypeScript. It uses the MCP TypeScript SDK, `zod` and the built-in

@@ -33,7 +33,7 @@ scripts/check_commit_identities.sh
 
 ## launchd and TCC
 
-- The LaunchAgent labels are `local.michelle.server` and `local.michelle.remote-control`, and the bundle identifier is `local.michelle`. Do not rename them. The files in `launchd/` are templates, and `scripts/install.sh` and `scripts/michelle-setup` replace `__APP__`, `__SERVER_WORKDIR__`, `__RC_SCRIPT__`, `__HOME__` and `__RC_WORKDIR__`.
+- The LaunchAgent labels are `local.michelle.server` and `local.michelle.remote-control`, plus the optional `local.michelle.tether` (hotspot fallback, installed only when `TETHER_SSID` is set), and the bundle identifier is `local.michelle`. Do not rename them. The files in `launchd/` are templates, and `scripts/install.sh` and `scripts/michelle-setup` replace `__APP__`, `__SERVER_WORKDIR__`, `__RC_SCRIPT__`, `__HOME__`, `__RC_WORKDIR__`, `__TETHER_SCRIPT__` and `__TETHER_SSID__`.
 - macOS grants Full Disk Access, Screen Recording, Accessibility and Automation to the program that launchd starts, which is `Michelle.app`. The app is signed ad hoc by default, so every rebuild invalidates the grants; a self-signed code-signing certificate keeps them. Do not give permissions to `node` itself.
 - `scripts/claude-remote-control` feeds a pseudo-terminal through `/usr/bin/script` with an input that never ends, because launchd's standard input is `/dev/null` and its end of file would stop Remote Control. Change it only with care and keep its behavior when `claude` cannot be found (log, notification, exit status 78).
 
