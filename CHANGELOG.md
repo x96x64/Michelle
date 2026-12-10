@@ -18,6 +18,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - `run_command` now keeps at most the configured number of bytes of each output stream, where it counted characters per chunk and could exceed the limit, and it no longer ends the output with a broken multi-byte character.
 
+- Truncated tool output no longer ends with a replacement character when the limit falls inside a multi-byte character.
+
 ### Changed
 
 - Remote Control now starts with `--chrome`, so that its sessions can use Claude in Chrome, which Remote Control otherwise leaves off.

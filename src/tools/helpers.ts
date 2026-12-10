@@ -32,5 +32,5 @@ export function decodeUtf8(buf: Buffer): string {
 export function truncate(s: string, max: number): { text: string; truncated: boolean } {
   const buf = Buffer.from(s, "utf8");
   if (buf.length <= max) return { text: s, truncated: false };
-  return { text: buf.subarray(0, max).toString("utf8"), truncated: true };
+  return { text: decodeUtf8(buf.subarray(0, max)), truncated: true };
 }

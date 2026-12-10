@@ -6,6 +6,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { AuditLog, sanitizeArgs } from "../src/audit.js";
 import { type CliIO, runCli } from "../src/cli.js";
+import { truncate } from "../src/tools/helpers.js";
 import { hasPassphrase, checkPassphrase, setPassphrase } from "../src/oauth/passphrase.js";
 import { findExecutable, resolveClaude } from "../src/platform.js";
 import { resolveDirs } from "../src/paths.js";
@@ -278,5 +279,18 @@ describe("platform helpers", () => {
   it("parseBattery parses pmset output", () => {
     assert.deepEqual(parseBattery("Now drawing from 'Battery Power'\n -InternalBattery-0 (id=1)\t55%; discharging; 3:00 remaining\n"), { source: "Battery Power", percent: 55, state: "discharging" });
     assert.equal(parseBattery("Now drawing from 'AC Power'\n").percent, undefined);
+  });
+});
+
+describe("truncate", () => {
+  it("returns short strings unchanged", () => {
+    assert.deepEqual(truncate("abc", 3), { text: "abc", truncated: false });
+  });
+
+  it("cuts at a character boundary without a replacement character", () => {
+    assert.deepEqual(truncate("a\u00e9b", 2), { text: "a", truncated: true });
+    assert.deepEqual(truncate("a\u00e9b", 3), { text: "a\u00e9", truncated: true });
+    assert.deepEqual(truncate("\u{1f600}\u{1f600}", 7), { text: "\u{1f600}", truncated: true });
+    assert.deepEqual(truncate("\u3042\u3044", 5), { text: "\u3042", truncated: true });
   });
 });
