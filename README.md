@@ -10,7 +10,7 @@
 Michelle makes a Mac reachable from your phone in two ways.
 
 - **Remote Control**: a LaunchAgent keeps `claude remote-control` running, so you can start Claude Code sessions on the Mac from the Claude app.
-- **Remote MCP server**: a small HTTP server exposes tools (files, shell, jobs, screenshots, clipboard, system status and more) to claude.ai and the Claude apps. It is published with Tailscale Funnel and protected by OAuth 2.1 with a passphrase you set on the Mac.
+- **Remote MCP server**: a small HTTP server exposes tools (files, shell, jobs, screenshots, clipboard, system status and more) to claude.ai, the Claude apps and Claude Duet. It is published with Tailscale Funnel and protected by OAuth 2.1 with a passphrase you set on the Mac.
 
 Everything runs as your user. Treat the passphrase like a login to your Mac.
 
@@ -139,6 +139,10 @@ claude mcp add --transport http michelle https://<machine>.<tailnet>.ts.net/mcp
 ```
 
 Then run `/mcp` inside Claude Code and authenticate.
+
+### Using Michelle from Claude Duet
+
+[Claude Duet](https://claude.com/product/claude-duet) uses the connectors of your Claude account, so after you add Michelle on claude.ai as described above, Duet can call its tools without further setup, from the Duet app on iOS or Android and from Duet on the web, including on the Mac itself. Duet runs on a virtual machine in Anthropic's cloud and cannot see the files on your Mac by itself; it reaches the Mac only through Michelle, so the Mac must be awake and online when Duet calls a tool. Duet can act on its own initiative, without a message from you, and it can use every Michelle tool, including `run_command` and the file tools. Its calls appear in `~/Library/Logs/Michelle/audit.log` under the same client name as calls from claude.ai. Disconnecting the connector on claude.ai or revoking the tokens with `michelle passphrase set --revoke-tokens` withdraws its access, and that of claude.ai and the Claude apps as well.
 
 ### Using Remote Control from Your Phone
 

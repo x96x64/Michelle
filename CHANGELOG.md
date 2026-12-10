@@ -8,6 +8,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - The `start_chrome` tool starts Google Chrome when it is not running and waits until it appears, so that clients can use Claude in Chrome. It is configured with the optional `chrome` key of `config.json` (`launch`, `profileDirectory`, `appPath`), and the server instructions tell clients to call it first.
 
+- The README describes how to use Michelle from Claude Duet, which calls Michelle's tools through the connector of the Claude account without further setup.
+
 ### Changed
 
 - Remote Control now starts with `--chrome`, so that its sessions can use Claude in Chrome, which Remote Control otherwise leaves off.
