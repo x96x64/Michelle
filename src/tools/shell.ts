@@ -77,13 +77,44 @@ export function shellTools(ctx: AppCtx): ToolDef[] {
     {
       name: "start_job",
       title: "Start background job",
-      description: "Start a shell command in the background and return a job_id.",
-      inputSchema: { command: z.string().min(1), cwd: z.string().optional() },
+      description:
+        "Start a shell command in the background and return a job_id. Optional env variables are merged over the server "
+        + "environment, and timeout_sec (at most the configured maximum) terminates the job like stop_job. "
+        + "With stdin=true the job keeps stdin open so that send_input can write to it; otherwise stdin is closed.",
+      inputSchema: {
+        command: z.string().min(1),
+        cwd: z.string().optional(),
+        env: z.record(z.string(), z.string()).optional().describe("Environment variables added to the server environment"),
+        timeout_sec: z.number().int().min(1).optional().describe("Terminate the job after this many seconds"),
+        stdin: z.boolean().optional().describe("Keep stdin open for send_input (default false)"),
+      },
       annotations: ann(false, true, false, true),
-      async handler(a: { command: string; cwd?: string }) {
+      async handler(a: { command: string; cwd?: string; env?: Record<string, string>; timeout_sec?: number; stdin?: boolean }) {
         const cwd = a.cwd ? absPath(a.cwd) : undefined;
-        const job = ctx.jobs.start({ kind: "shell", label: a.command, cwd, spawn: () => spawnShell(ctx.config.shell, a.command, cwd) });
+        const timeoutSec = a.timeout_sec ? Math.min(a.timeout_sec, limits.commandMaxTimeoutSec) : undefined;
+        const job = ctx.jobs.start({
+          kind: "shell",
+          label: a.command,
+          cwd,
+          keepStdin: a.stdin === true,
+          timeoutSec,
+          spawn: () => spawnShell(ctx.config.shell, a.command, cwd, a.env),
+        });
         return json(describeJob(job));
+      },
+    },
+    {
+      name: "send_input",
+      title: "Send input to job",
+      description:
+        "Write text to the stdin of a running background job that was started with stdin=true. Pass close_stdin=true to send end of file after the text. "
+        + "Fails when the job is not running or its stdin is already closed.",
+      inputSchema: { job_id: z.string(), text: z.string(), close_stdin: z.boolean().optional() },
+      annotations: ann(false, true, false, true),
+      async handler(a: { job_id: string; text: string; close_stdin?: boolean }) {
+        const err = ctx.jobs.sendInput(a.job_id, a.text, a.close_stdin ?? false);
+        if (err) return fail(err);
+        return text(`Sent ${a.text.length} characters${a.close_stdin ? " and closed stdin" : ""}`);
       },
     },
     {

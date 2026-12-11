@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 const MAX_BUFFER_CHARS = 1024 * 1024;
 const MAX_JOBS = 100;
 
-export type JobStatus = "running" | "exited" | "killed" | "failed";
+export type JobStatus = "running" | "exited" | "killed" | "failed" | "timed_out";
 
 export interface Job {
   id: string;
@@ -22,6 +22,14 @@ export interface Job {
   buf: string;
   child?: ChildProcess;
   stopRequested: boolean;
+  /** Set when the job was terminated because its timeout expired. */
+  timedOut: boolean;
+  timeoutSec?: number;
+  /** Whether the job was started with a writable stdin (stdin=true). */
+  stdinEnabled: boolean;
+  /** True once stdin has been closed, or when the job never had a writable stdin. */
+  stdinClosed: boolean;
+  timer?: NodeJS.Timeout;
 }
 
 export interface StartOptions {
@@ -31,6 +39,10 @@ export interface StartOptions {
   /** Factory so callers can inject the spawner. */
   spawn: () => ChildProcess;
   input?: string;
+  /** Leave stdin open after `input` so that send_input can write to it. */
+  keepStdin?: boolean;
+  /** Terminate the job like stop() after this many seconds. */
+  timeoutSec?: number;
 }
 
 export class JobManager {
@@ -49,6 +61,10 @@ export class JobManager {
       total: 0,
       buf: "",
       stopRequested: false,
+      timedOut: false,
+      timeoutSec: o.timeoutSec,
+      stdinEnabled: o.keepStdin === true,
+      stdinClosed: false,
     };
     this.jobs.set(job.id, job);
     this.evict();
@@ -64,6 +80,7 @@ export class JobManager {
     } catch (e: any) {
       job.status = "failed";
       job.endedAt = Date.now();
+      job.stdinClosed = true;
       append(`spawn failed: ${e.message}\n`);
       return job;
     }
@@ -76,18 +93,56 @@ export class JobManager {
         job.status = "failed";
         job.endedAt = Date.now();
       }
+      if (job.timer) clearTimeout(job.timer);
     });
     child.on("close", (code, signal) => {
       job.exitCode = code;
       job.signal = signal;
       job.endedAt = Date.now();
-      if (job.status === "running") job.status = job.stopRequested || signal ? "killed" : "exited";
+      job.stdinClosed = true;
+      if (job.timer) clearTimeout(job.timer);
+      if (job.status === "running") {
+        job.status = job.timedOut ? "timed_out" : job.stopRequested || signal ? "killed" : "exited";
+      }
     });
     if (child.stdin) {
       child.stdin.on("error", () => undefined);
-      child.stdin.end(o.input ?? "");
+      child.stdin.on("close", () => void (job.stdinClosed = true));
+      if (o.keepStdin) {
+        if (o.input) child.stdin.write(o.input);
+      } else {
+        child.stdin.end(o.input ?? "");
+        job.stdinClosed = true;
+      }
+    } else {
+      job.stdinClosed = true;
+    }
+    if (o.timeoutSec) {
+      job.timer = setTimeout(() => {
+        if (job.status !== "running") return;
+        job.timedOut = true;
+        this.stop(job.id);
+      }, o.timeoutSec * 1000);
+      job.timer.unref();
     }
     return job;
+  }
+
+  /** Writes to the stdin of a running job. Returns an error message, or undefined on success. */
+  sendInput(id: string, input: string, closeStdin: boolean): string | undefined {
+    const job = this.jobs.get(id);
+    if (!job) return "Unknown job_id";
+    if (job.status !== "running") return `Job is not running (status: ${job.status})`;
+    if (!job.stdinEnabled) return "Job was started without stdin=true, so it takes no input";
+    const stdin = job.child?.stdin;
+    if (!stdin || job.stdinClosed || stdin.destroyed || stdin.writableEnded) return "Job stdin is closed";
+    if (closeStdin) {
+      stdin.end(input);
+      job.stdinClosed = true;
+    } else if (input) {
+      stdin.write(input);
+    }
+    return undefined;
   }
 
   get(id: string): Job | undefined {
@@ -135,9 +190,10 @@ export class JobManager {
   }
 }
 
-export function spawnShell(shell: string[], command: string, cwd?: string): ChildProcess {
+export function spawnShell(shell: string[], command: string, cwd?: string, env?: Record<string, string>): ChildProcess {
   const [file, ...args] = shell;
-  return spawn(file, [...args, command], { cwd, stdio: ["pipe", "pipe", "pipe"], detached: true });
+  const base = { cwd, stdio: ["pipe", "pipe", "pipe"] as ["pipe", "pipe", "pipe"], detached: true };
+  return spawn(file, [...args, command], env ? { ...base, env: { ...process.env, ...env } } : base);
 }
 
 export function describeJob(j: Job) {
@@ -151,6 +207,8 @@ export function describeJob(j: Job) {
     signal: j.signal,
     started_at: new Date(j.startedAt).toISOString(),
     ended_at: j.endedAt ? new Date(j.endedAt).toISOString() : null,
+    timeout_sec: j.timeoutSec ?? null,
+    stdin_open: j.status === "running" && !j.stdinClosed,
     output_chars: j.total,
   };
 }

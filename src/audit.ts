@@ -15,7 +15,13 @@ const MAX_STRING = 200;
 const CONTENT_KEYS: Record<string, string[]> = {
   write_file: ["content"],
   upload_file: ["content_base64"],
+  send_input: ["text"],
   set_clipboard: [],
+};
+
+/** Tools whose object arguments are logged as key names only, because the values may be secrets. */
+const KEY_ONLY_ARGS: Record<string, string[]> = {
+  start_job: ["env"],
 };
 
 function maskString(s: string): string {
@@ -44,6 +50,10 @@ export function sanitizeArgs(tool: string, args: unknown): unknown {
       const s = copy[key] as string;
       copy[key] = { length: s.length, sha256: crypto.createHash("sha256").update(s).digest("hex") };
     }
+  }
+  for (const key of KEY_ONLY_ARGS[tool] ?? []) {
+    const v = copy[key];
+    if (v && typeof v === "object" && !Array.isArray(v)) copy[key] = { keys: Object.keys(v).slice(0, 50) };
   }
   return maskValue(copy);
 }

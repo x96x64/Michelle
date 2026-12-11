@@ -9,7 +9,7 @@ import { connectMcp, startTestServer, type McpClient, type TestEnv } from "./hel
 
 const EXPECTED_TOOLS = [
   "read_file", "write_file", "edit_file", "list_directory", "move_path", "copy_path", "trash_path", "download_file", "upload_file", "search_files", "stat_path",
-  "run_command", "start_job", "get_job_output", "stop_job", "list_jobs", "claude_run", "claude_job_result",
+  "run_command", "start_job", "send_input", "get_job_output", "stop_job", "list_jobs", "claude_run", "claude_job_result",
   "remote_control_status", "remote_control_start", "remote_control_restart", "remote_control_stop",
   "take_screenshot", "get_clipboard", "set_clipboard", "open_target", "start_chrome",
   "run_osascript", "show_notification",
@@ -301,6 +301,69 @@ describe("shell and job tools (real shell, temp dir)", () => {
     assert.notEqual(after.status, "running");
     const unknown = await mcp.call("get_job_output", { job_id: "nope" });
     assert.equal(unknown.isError, true);
+  });
+
+  it("start_job merges env over the server environment", async () => {
+    const j = parse(await mcp.callText("start_job", { command: "echo \"$MICHELLE_TEST_VAR:$HOME\"", env: { MICHELLE_TEST_VAR: "hello" } }));
+    await sleep(600);
+    const out = parse(await mcp.callText("get_job_output", { job_id: j.job_id }));
+    assert.match(out.output, /^hello:\/.+/m);
+  });
+
+  it("send_input feeds a running job and close_stdin ends it", async () => {
+    const j = parse(await mcp.callText("start_job", { command: "cat", stdin: true }));
+    assert.equal(j.stdin_open, true);
+    assert.match(await mcp.callText("send_input", { job_id: j.job_id, text: "first\n" }), /Sent 6/);
+    await sleep(500);
+    assert.match(parse(await mcp.callText("get_job_output", { job_id: j.job_id })).output, /first/);
+    await mcp.callText("send_input", { job_id: j.job_id, text: "second\n", close_stdin: true });
+    await sleep(600);
+    const out = parse(await mcp.callText("get_job_output", { job_id: j.job_id }));
+    assert.match(out.output, /second/);
+    assert.equal(out.status, "exited");
+    const again = await mcp.call("send_input", { job_id: j.job_id, text: "late" });
+    assert.equal(again.isError, true);
+    assert.match(again.content[0].text, /not running/);
+    const unknown = await mcp.call("send_input", { job_id: "nope", text: "x" });
+    assert.equal(unknown.isError, true);
+  });
+
+  it("send_input fails once stdin is closed while the job still runs", async () => {
+    const j = parse(await mcp.callText("start_job", { command: "exec 0<&-; sleep 30", stdin: true }));
+    await mcp.callText("send_input", { job_id: j.job_id, text: "", close_stdin: true });
+    const r = await mcp.call("send_input", { job_id: j.job_id, text: "x" });
+    assert.equal(r.isError, true);
+    assert.match(r.content[0].text, /stdin is closed/);
+    await mcp.callText("stop_job", { job_id: j.job_id, force: true });
+  });
+
+  it("without stdin=true, start_job closes stdin as before and send_input is refused", async () => {
+    const j = parse(await mcp.callText("start_job", { command: "cat; echo end" }));
+    assert.equal(j.stdin_open, false);
+    await sleep(600);
+    const out = parse(await mcp.callText("get_job_output", { job_id: j.job_id }));
+    assert.equal(out.status, "exited");
+    assert.match(out.output, /end/);
+    const long = parse(await mcp.callText("start_job", { command: "sleep 30" }));
+    const r = await mcp.call("send_input", { job_id: long.job_id, text: "x" });
+    assert.equal(r.isError, true);
+    assert.match(r.content[0].text, /without stdin=true/);
+    await mcp.callText("stop_job", { job_id: long.job_id });
+  });
+
+  it("start_job terminates a job at timeout_sec and records that it timed out", async () => {
+    const j = parse(await mcp.callText("start_job", { command: "sleep 30", timeout_sec: 1 }));
+    assert.equal(j.timeout_sec, 1);
+    await sleep(1800);
+    const out = parse(await mcp.callText("get_job_output", { job_id: j.job_id }));
+    assert.equal(out.status, "timed_out");
+  });
+
+  it("start_job bounds timeout_sec by the configured maximum", async () => {
+    const max = env.m.ctx.config.limits.commandMaxTimeoutSec;
+    const j = parse(await mcp.callText("start_job", { command: "sleep 30", timeout_sec: max + 1000 }));
+    assert.equal(j.timeout_sec, max);
+    await mcp.callText("stop_job", { job_id: j.job_id });
   });
 
   it("a finished job reports its exit code", async () => {

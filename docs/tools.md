@@ -27,7 +27,8 @@ does not restrict paths, because the only user is the owner of the Mac, but ever
 | Tool | Purpose |
 | ---- | ------- |
 | `run_command` | Run a command synchronously with `/bin/zsh -lc` (60 seconds by default, 600 at most, output capped at 256 KiB). |
-| `start_job`, `get_job_output`, `stop_job`, `list_jobs` | Run commands in the background and read their output. |
+| `start_job`, `get_job_output`, `stop_job`, `list_jobs` | Run commands in the background and read their output. `start_job` accepts `env` (merged over the server environment) and `timeout_sec` (capped at `limits.commandMaxTimeoutSec`); a job that reaches its timeout is terminated like `stop_job` and gets the status `timed_out`. Its stdin is closed unless `stdin=true` is passed, which keeps the pipe open for `send_input`. |
+| `send_input` | Write text to the stdin of a running job that was started with `stdin=true`, optionally closing it with `close_stdin=true`. It fails when the job is not running, was started without `stdin=true` or has its stdin closed. It is destructive and open-world, like `start_job`, because it drives an arbitrary process; the audit log stores only the length and hash of the text, and only the names of the `env` variables. |
 | `claude_run`, `claude_job_result` | Run `claude -p` asynchronously in a chosen directory and fetch the result. `permission_mode` accepts `manual`, `acceptEdits`, `plan`, `dontAsk` and `auto`; when omitted it is `auto`, because the job runs unattended and a mode that asks for approval would only deny tools. This matches the `--permission-mode auto` of the Remote Control wrapper. |
 | `list_processes`, `kill_process` | List processes and stop one (SIGTERM by default). |
 
