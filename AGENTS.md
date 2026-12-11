@@ -31,7 +31,7 @@ scripts/check_commit_identities.sh
 - Keep secrets out of logs. The audit log redacts keys such as `password`, `token` and `secret`, and it stores only the length and hash of written file content.
 - Write comments and documentation in clear, formal English with ASCII quotes.
 
-## Change discipline
+## Change Discipline
 
 - Prefer the most conventional, widely used solution for this stack; avoid novel patterns.
 - Keep the diff minimal: change only what the task requires; no drive-by refactors, renames, reformatting or rewrapping.
