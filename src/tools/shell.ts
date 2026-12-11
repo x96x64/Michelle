@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AppCtx } from "../context.js";
-import { absPath, decodeUtf8, fail, json, text, truncate } from "./helpers.js";
+import { allowedPath, decodeUtf8, fail, json, text, truncate } from "./helpers.js";
 import { describeJob, spawnShell } from "./jobs.js";
 import type { ToolDef } from "./registry.js";
 import { resolveClaude } from "../platform.js";
@@ -22,7 +22,7 @@ export function shellTools(ctx: AppCtx): ToolDef[] {
       annotations: ann(false, true, false, true),
       async handler(a: { command: string; cwd?: string; timeout?: number }) {
         const timeout = Math.min(a.timeout ?? limits.commandDefaultTimeoutSec, limits.commandMaxTimeoutSec);
-        const cwd = a.cwd ? absPath(a.cwd) : undefined;
+        const cwd = a.cwd ? await allowedPath(ctx.config, a.cwd) : undefined;
         const child = spawnShell(ctx.config.shell, a.command, cwd);
         const cap = limits.outputBytes;
         let truncated = false;
@@ -90,7 +90,7 @@ export function shellTools(ctx: AppCtx): ToolDef[] {
       },
       annotations: ann(false, true, false, true),
       async handler(a: { command: string; cwd?: string; env?: Record<string, string>; timeout_sec?: number; stdin?: boolean }) {
-        const cwd = a.cwd ? absPath(a.cwd) : undefined;
+        const cwd = a.cwd ? await allowedPath(ctx.config, a.cwd) : undefined;
         const timeoutSec = a.timeout_sec ? Math.min(a.timeout_sec, limits.commandMaxTimeoutSec) : undefined;
         const job = ctx.jobs.start({
           kind: "shell",
@@ -171,9 +171,9 @@ export function shellTools(ctx: AppCtx): ToolDef[] {
       },
       annotations: ann(false, false, false, true),
       async handler(a: { prompt: string; cwd: string; model?: string; permission_mode?: string; max_turns?: number }) {
+        const cwd = await allowedPath(ctx.config, a.cwd);
         const claude = ctx.deps.resolveClaude();
         if (!claude) return fail("claude executable not found on PATH or in ~/.nvm/versions/node/*/bin");
-        const cwd = absPath(a.cwd);
         const args = ["-p", "--output-format", "text"];
         if (a.model) args.push("--model", a.model);
         args.push("--permission-mode", a.permission_mode ?? CLAUDE_DEFAULT_PERMISSION_MODE);

@@ -23,6 +23,8 @@ export interface Config {
   chrome: ChromeConfig;
   /** Tool restrictions. */
   tools: ToolsConfig;
+  /** Guard for the path arguments of file and working-directory parameters. */
+  paths: PathsConfig;
 }
 
 export const DEFAULT_CHROME_APP = "/Applications/Google Chrome.app";
@@ -46,6 +48,17 @@ export const toolsConfigSchema = z
 
 export type ToolsConfig = z.infer<typeof toolsConfigSchema>;
 
+export const pathsConfigSchema = z
+  .object({
+    /** Directories that file tools may use; empty means unrestricted. */
+    allowedRoots: z
+      .array(z.string().refine((p) => p === "~" || p.startsWith("~/") || p.startsWith("/"), "must be absolute or start with ~"))
+      .default([]),
+  })
+  .strict();
+
+export type PathsConfig = z.infer<typeof pathsConfigSchema>;
+
 export const DEFAULT_PORT = 47821;
 
 export function defaultConfig(): Config {
@@ -64,6 +77,7 @@ export function defaultConfig(): Config {
     shell: ["/bin/zsh", "-lc"],
     chrome: { launch: "open", appPath: DEFAULT_CHROME_APP },
     tools: { disabled: [] },
+    paths: { allowedRoots: [] },
   };
 }
 
@@ -94,6 +108,10 @@ export function loadConfig(dirs: Dirs): Config {
   if (raw.tools !== undefined) {
     const parsed = toolsConfigSchema.safeParse(raw.tools);
     if (parsed.success) cfg.tools = parsed.data;
+  }
+  if (raw.paths !== undefined) {
+    const parsed = pathsConfigSchema.safeParse(raw.paths);
+    if (parsed.success) cfg.paths = parsed.data;
   }
   return cfg;
 }
