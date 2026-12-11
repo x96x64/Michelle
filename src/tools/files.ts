@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import type { AppCtx } from "../context.js";
-import { absPath, fail, json, text, truncate, type ToolResult } from "./helpers.js";
+import { allowedPath, fail, json, text, truncate, type ToolResult } from "./helpers.js";
 import type { ToolDef } from "./registry.js";
 
 const MAX_READ_FILE = 64 * 1024 * 1024;
@@ -18,6 +18,7 @@ async function exists(p: string): Promise<boolean> {
 
 export function fileTools(ctx: AppCtx): ToolDef[] {
   const { limits } = ctx.config;
+  const guard = (p: string) => allowedPath(ctx.config, p);
   const ann = (ro: boolean, d: boolean, i: boolean) => ({ readOnlyHint: ro, destructiveHint: d, idempotentHint: i, openWorldHint: false });
 
   return [
@@ -32,7 +33,7 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
       },
       annotations: ann(true, false, true),
       async handler(a: { path: string; start_line?: number; line_count?: number }): Promise<ToolResult> {
-        const p = absPath(a.path);
+        const p = await guard(a.path);
         const st = await fs.stat(p);
         if (!st.isFile()) return fail("Not a regular file");
         if (st.size > MAX_READ_FILE) return fail("File is too large to read");
@@ -58,7 +59,7 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
       },
       annotations: ann(true, false, true),
       async handler(a: { path: string; follow_symlinks?: boolean }): Promise<ToolResult> {
-        const p = absPath(a.path);
+        const p = await guard(a.path);
         const st = a.follow_symlinks ? await fs.stat(p) : await fs.lstat(p);
         const type = st.isSymbolicLink() ? "symlink" : st.isDirectory() ? "directory" : st.isFile() ? "file" : "other";
         return json({
@@ -80,7 +81,7 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
       inputSchema: { path: z.string(), content: z.string(), overwrite: z.boolean().optional() },
       annotations: ann(false, true, true),
       async handler(a: { path: string; content: string; overwrite?: boolean }) {
-        const p = absPath(a.path);
+        const p = await guard(a.path);
         await fs.mkdir(path.dirname(p), { recursive: true });
         try {
           await fs.writeFile(p, a.content, { flag: a.overwrite ? "w" : "wx" });
@@ -98,7 +99,7 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
       inputSchema: { path: z.string(), old_string: z.string().min(1), new_string: z.string(), replace_all: z.boolean().optional() },
       annotations: ann(false, true, false),
       async handler(a: { path: string; old_string: string; new_string: string; replace_all?: boolean }) {
-        const p = absPath(a.path);
+        const p = await guard(a.path);
         const content = await fs.readFile(p, "utf8");
         const count = content.split(a.old_string).length - 1;
         if (count === 0) return fail("old_string not found");
@@ -119,7 +120,7 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
       },
       annotations: ann(true, false, true),
       async handler(a: { path: string; depth?: number; max_entries?: number }) {
-        const root = absPath(a.path);
+        const root = await guard(a.path);
         const maxDepth = a.depth ?? 1;
         const max = a.max_entries ?? 500;
         const out: Array<{ path: string; type: string; size?: number }> = [];
@@ -151,8 +152,8 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
       inputSchema: { source: z.string(), destination: z.string(), overwrite: z.boolean().optional() },
       annotations: ann(false, true, false),
       async handler(a: { source: string; destination: string; overwrite?: boolean }) {
-        const s = absPath(a.source);
-        const d = absPath(a.destination);
+        const s = await guard(a.source);
+        const d = await guard(a.destination);
         if (!(await exists(s))) return fail("Source does not exist");
         const destExists = await exists(d);
         if (destExists && !a.overwrite) return fail("Destination exists; pass overwrite=true to replace it");
@@ -184,8 +185,8 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
       inputSchema: { source: z.string(), destination: z.string(), overwrite: z.boolean().optional() },
       annotations: ann(false, false, false),
       async handler(a: { source: string; destination: string; overwrite?: boolean }) {
-        const s = absPath(a.source);
-        const d = absPath(a.destination);
+        const s = await guard(a.source);
+        const d = await guard(a.destination);
         if (!(await exists(s))) return fail("Source does not exist");
         await fs.mkdir(path.dirname(d), { recursive: true });
         try {
@@ -204,7 +205,7 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
       inputSchema: { path: z.string() },
       annotations: ann(false, true, false),
       async handler(a: { path: string }) {
-        const p = absPath(a.path);
+        const p = await guard(a.path);
         if (!(await exists(p))) return fail("Path does not exist");
         const r = await ctx.deps.exec("/usr/bin/trash", [p], { timeoutMs: 30_000 });
         if (r.code !== 0) return fail(`trash failed: ${(r.stderr || r.stdout).trim()}`);
@@ -218,7 +219,7 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
       inputSchema: { path: z.string() },
       annotations: ann(true, false, true),
       async handler(a: { path: string }) {
-        const p = absPath(a.path);
+        const p = await guard(a.path);
         const st = await fs.stat(p);
         if (!st.isFile()) return fail("Not a regular file");
         if (st.size > limits.transferBytes) return fail(`File is larger than ${limits.transferBytes} bytes`);
@@ -233,7 +234,7 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
       inputSchema: { path: z.string(), content_base64: z.string(), overwrite: z.boolean().optional() },
       annotations: ann(false, true, true),
       async handler(a: { path: string; content_base64: string; overwrite?: boolean }) {
-        const p = absPath(a.path);
+        const p = await guard(a.path);
         if (a.content_base64.length > Math.ceil((limits.transferBytes * 4) / 3) + 8) return fail("Content is too large");
         const data = Buffer.from(a.content_base64, "base64");
         if (data.length > limits.transferBytes) return fail("Content is too large");
@@ -260,7 +261,7 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
       },
       annotations: ann(true, false, true),
       async handler(a: { path: string; query?: string; name_glob?: string; max_results?: number }) {
-        const root = absPath(a.path);
+        const root = await guard(a.path);
         const max = a.max_results ?? 200;
         if (!a.query && !a.name_glob) return fail("Provide query and/or name_glob");
         const rg = ctx.deps.findExecutable("rg");

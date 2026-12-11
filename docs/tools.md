@@ -4,7 +4,7 @@
 
 Each tool has a title and sets all four annotations explicitly. In the tables, RO means `readOnlyHint`, D
 `destructiveHint`, I `idempotentHint` and OW `openWorldHint`. File tools require absolute paths and expand `~`. Michelle
-does not restrict paths, because the only user is the owner of the Mac, but every call is recorded in the audit log.
+does not restrict paths by default, because the only user is the owner of the Mac, but every call is recorded in the audit log. The optional `paths.allowedRoots` setting described below restricts the file tools.
 
 ## Disabling Tools
 
@@ -12,6 +12,21 @@ The `tools.disabled` array in `config.json` lists tools that the server does not
 does not show them and a call by name fails as an unknown tool. For example, `{"tools": {"disabled": ["run_osascript",
 "kill_process"]}}` removes both tools. Names that match no tool are ignored, and the server logs them once at startup.
 A value of the wrong type is ignored as a whole, and the server starts with every tool enabled.
+
+## Restricting File Paths
+
+The `paths.allowedRoots` array in `config.json` lists directories, for example `{"paths": {"allowedRoots": ["~/Projects"]}}`.
+When it is empty (the default) nothing is restricted. When it is set, `read_file`, `write_file`, `edit_file`,
+`list_directory`, `move_path`, `copy_path`, `trash_path`, `search_files`, `download_file`, `upload_file` and `stat_path`
+reject every path outside the roots, and so do the `cwd` arguments of `run_command`, `start_job` and `claude_run`. The
+check expands `~` and relative segments and resolves symbolic links with `realpath` before it compares paths; for a
+target that does not exist yet, it resolves the nearest existing ancestor and follows a dangling link. A symbolic link
+inside a root that points outside it is therefore rejected, even for `trash_path` and `stat_path`.
+
+This setting is not a sandbox. `run_command`, `start_job`, `claude_run` and `run_osascript` run arbitrary programs, and
+they can read and write any path that the account can reach, whatever their `cwd` is. To get a real boundary, also list
+them, and the other tools that can start programs, in `tools.disabled`. Treat `paths.allowedRoots` as protection against
+mistakes in file operations, not against a hostile client.
 
 ## Files
 
