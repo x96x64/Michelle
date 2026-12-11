@@ -149,3 +149,39 @@ describe("paths.allowedRoots", () => {
 function parseStat(t: string): string {
   return JSON.parse(t).type;
 }
+
+describe("limits.toolCallsPerMinute", () => {
+  it("is 0 by default and keeps the default for invalid values", () => {
+    assert.equal(loadFrom({}).limits.toolCallsPerMinute, 0);
+    for (const v of [-1, 1.5, "10", null]) assert.equal(loadFrom({ limits: { toolCallsPerMinute: v } }).limits.toolCallsPerMinute, 0);
+    assert.equal(loadFrom({ limits: { toolCallsPerMinute: 30 } }).limits.toolCallsPerMinute, 30);
+  });
+
+  it("limits calls per access token in a sliding one-minute window", async () => {
+    const env = await startTestServer({ config: testConfig((c) => void (c.limits.toolCallsPerMinute = 3)) });
+    try {
+      const a = (await connectMcp(env)).mcp;
+      const b = (await connectMcp(env)).mcp;
+      for (let i = 0; i < 3; i++) assert.notEqual((await a.call("list_jobs")).isError, true);
+      const limited = await a.call("list_jobs");
+      assert.equal(limited.isError, true);
+      assert.match(limited.content[0].text, /Rate limit exceeded/);
+      // Another token has its own budget.
+      assert.notEqual((await b.call("list_jobs")).isError, true);
+      env.clock.t += 61_000;
+      assert.notEqual((await a.call("list_jobs")).isError, true);
+    } finally {
+      await env.cleanup();
+    }
+  });
+
+  it("does not limit calls when the value is 0", async () => {
+    const env = await startTestServer();
+    try {
+      const { mcp } = await connectMcp(env);
+      for (let i = 0; i < 20; i++) assert.notEqual((await mcp.call("list_jobs")).isError, true);
+    } finally {
+      await env.cleanup();
+    }
+  });
+});

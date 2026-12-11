@@ -6,6 +6,7 @@ import { macTools } from "../tools/mac.js";
 import type { ToolDef } from "../tools/registry.js";
 import { shellTools } from "../tools/shell.js";
 import { systemTools } from "../tools/system.js";
+import { sha256Hex } from "../util.js";
 
 export const SERVER_VERSION = "0.1.0";
 
@@ -41,11 +42,21 @@ export function createMcpServer(ctx: AppCtx, clientLabel: string): McpServer {
     server.registerTool(
       tool.name,
       { title: tool.title, description: tool.description, inputSchema: tool.inputSchema, annotations: tool.annotations },
-      async (args: any) => {
+      async (args: any, extra: { authInfo?: { token: string } }) => {
         const started = Date.now();
         let result: "ok" | "error" = "ok";
         let error: string | undefined;
         try {
+          const limit = ctx.config.limits.toolCallsPerMinute;
+          if (limit > 0) {
+            // Key on a hash of the access token, or on the client label when the request carries no token.
+            const key = extra?.authInfo?.token ? `token:${sha256Hex(extra.authInfo.token)}` : `client:${clientLabel}`;
+            if (!ctx.rateLimiter.allow(key, limit)) {
+              error = `Rate limit exceeded: at most ${limit} tool calls per minute for this access token. Try again later.`;
+              result = "error";
+              return fail(error) as any;
+            }
+          }
           const r = await tool.handler(args ?? {});
           if (r.isError) {
             result = "error";

@@ -4,6 +4,7 @@ import type { Db } from "./db.js";
 import type { ClientRegistry } from "./oauth/clients.js";
 import type { Lockout } from "./oauth/lockout.js";
 import type { TokenStore } from "./oauth/tokens.js";
+import type { RateLimiter } from "./ratelimit.js";
 import type { Dirs } from "./paths.js";
 import type { Exec, SpawnFn } from "./platform.js";
 import type { JobManager } from "./tools/jobs.js";
@@ -31,6 +32,7 @@ export interface AppCtx {
   lockout: Lockout;
   audit: AuditLog;
   jobs: JobManager;
+  rateLimiter: RateLimiter;
   /** Public base URL (issuer). */
   baseUrl: () => string;
   /** Canonical resource identifier, https://<host>/mcp. */

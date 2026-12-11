@@ -28,6 +28,14 @@ they can read and write any path that the account can reach, whatever their `cwd
 them, and the other tools that can start programs, in `tools.disabled`. Treat `paths.allowedRoots` as protection against
 mistakes in file operations, not against a hostile client.
 
+## Rate Limiting
+
+The `limits.toolCallsPerMinute` number in `config.json` limits how many tool calls one OAuth access token may make in
+any 60-second window. The default 0 turns the limit off. A call beyond the limit is not run; it returns a tool error
+that says the rate limit was exceeded, and the audit log records it as an error. The counters are kept in memory, so a
+restart of the server resets them, and a new access token obtained by a refresh starts with an empty counter. A value
+that is not a non-negative integer is ignored, and the limit stays off.
+
 ## Files
 
 | Tool | Purpose | RO | D | I | OW |
