@@ -59,6 +59,17 @@ describe("audit log", () => {
     }
   });
 
+  it("logs only the keys of start_job env and the length and hash of send_input text", () => {
+    const a = sanitizeArgs("start_job", { command: "env", env: { DB_URL: "postgres://u:hunter2@h/db", PLAIN: "visible" } }) as any;
+    assert.deepEqual(a.env, { keys: ["DB_URL", "PLAIN"] });
+    assert.ok(!JSON.stringify(a).includes("hunter2"));
+    assert.ok(!JSON.stringify(a).includes("visible"));
+    const b = sanitizeArgs("send_input", { job_id: "j", text: "typed secret\n" }) as any;
+    assert.deepEqual(Object.keys(b.text).sort(), ["length", "sha256"]);
+    assert.equal(b.text.length, 13);
+    assert.ok(!JSON.stringify(b).includes("typed secret"));
+  });
+
   it("rotates at the size limit and keeps 5 generations", () => {
     const dir = tmp("michelle-audit-");
     try {

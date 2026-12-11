@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- The `start_job` tool accepts `env` variables, which are merged over the server environment, and `timeout_sec`, which is capped at `limits.commandMaxTimeoutSec` and terminates the job like `stop_job`; the job then has the status `timed_out`. With `stdin=true` it keeps the stdin of the job open, and the new `send_input` tool writes text to it and can close it; without the option stdin is closed as before. The audit log keeps only the names of the `env` variables and the length and hash of the input text.
+
 - The `stat_path` tool reports the type, size, octal mode, modification, change and birth times of a path, and the target of a symbolic link, without reading the file. With `follow_symlinks=true` it describes the link target instead of the link.
 
 - The `start_chrome` tool starts Google Chrome when it is not running and waits until it appears, so that clients can use Claude in Chrome. It is configured with the optional `chrome` key of `config.json` (`launch`, `profileDirectory`, `appPath`), and the server instructions tell clients to call it first.
