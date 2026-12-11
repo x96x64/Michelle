@@ -25,6 +25,7 @@ import { Lockout } from "./oauth/lockout.js";
 import { TokenStore } from "./oauth/tokens.js";
 import { type Dirs, resolveDirs } from "./paths.js";
 import { findExecutable, realExec, realSpawn, realSpawnDetached, resolveClaude } from "./platform.js";
+import { RateLimiter } from "./ratelimit.js";
 import { JobManager } from "./tools/jobs.js";
 import { HttpError, readBody, sendJson } from "./util.js";
 
@@ -87,6 +88,7 @@ export function createMichelle(opts: MichelleOptions = {}): Michelle {
     lockout: new Lockout(db, now),
     audit: new AuditLog(path.join(dirs.logs, "audit.log"), opts.audit),
     jobs: new JobManager(),
+    rateLimiter: new RateLimiter(now),
     baseUrl: () => base,
     resource: () => `${base}/mcp`,
     log,
@@ -124,6 +126,8 @@ export function createMichelle(opts: MichelleOptions = {}): Michelle {
     if (!m) return unauthorized(res, false);
     const auth = ctx.tokens.verifyAccess(m[1], ctx.resource());
     if (!auth) return unauthorized(res, true);
+    // The MCP transport passes this to the tool handlers, which key the rate limit on the token.
+    (req as http.IncomingMessage & { auth?: unknown }).auth = { token: m[1], clientId: auth.clientId, scopes: [] };
 
     if (req.method !== "POST" && req.method !== "DELETE") {
       return sendJson(res, 405, { error: "method_not_allowed" }, { Allow: "POST, DELETE" });

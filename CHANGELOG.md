@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- The `limits.toolCallsPerMinute` key of `config.json` limits the tool calls of each OAuth access token to the given number in any 60-second window, and a call beyond it returns a tool error. The default 0 turns the limit off, and the counters are kept in memory.
+
 - The `paths.allowedRoots` key of `config.json` restricts the file tools, and the `cwd` of `run_command`, `start_job` and `claude_run`, to the listed directories. Paths are resolved with `realpath`, so that `..` segments and symbolic links cannot leave a root. It is not a sandbox, because shell, job, Claude Code and AppleScript tools can still reach any path, and the documentation explains how to disable them as well.
 
 - The `tools.disabled` key of `config.json` lists tools that are not registered at all, so that clients do not see them. Unknown names are ignored and logged once at startup, and an invalid value keeps every tool enabled.

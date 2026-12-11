@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AppCtx } from "../context.js";
 import { fileTools } from "../tools/files.js";
@@ -40,12 +41,19 @@ export function createMcpServer(ctx: AppCtx, clientLabel: string): McpServer {
     server.registerTool(
       tool.name,
       { title: tool.title, description: tool.description, inputSchema: tool.inputSchema, annotations: tool.annotations },
-      async (args: any) => {
+      async (args: any, extra: { authInfo?: { token: string } }) => {
         const started = Date.now();
         let result: "ok" | "error" = "ok";
         let error: string | undefined;
         try {
-          const r = await tool.handler(args ?? {});
+          const limit = ctx.config.limits.toolCallsPerMinute;
+          // Key on a hash of the access token, or on the client label when the request carries no token.
+          const key = extra?.authInfo?.token
+            ? `token:${createHash("sha256").update(extra.authInfo.token).digest("hex")}`
+            : `client:${clientLabel}`;
+          const r = ctx.rateLimiter.allow(key, limit)
+            ? await tool.handler(args ?? {})
+            : fail(`Rate limit exceeded: at most ${limit} tool calls per minute for this access token. Try again later.`);
           if (r.isError) {
             result = "error";
             const first = r.content[0] as { text?: string } | undefined;

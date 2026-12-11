@@ -16,6 +16,8 @@ export interface Config {
     commandMaxTimeoutSec: number;
     outputBytes: number;
     transferBytes: number;
+    /** Tool calls allowed per minute for each access token; 0 disables the limit. */
+    toolCallsPerMinute: number;
   };
   /** Shell used by run_command and start_job. */
   shell: string[];
@@ -73,6 +75,7 @@ export function defaultConfig(): Config {
       commandMaxTimeoutSec: 600,
       outputBytes: 256 * 1024,
       transferBytes: 10 * 1024 * 1024,
+      toolCallsPerMinute: 0,
     },
     shell: ["/bin/zsh", "-lc"],
     chrome: { launch: "open", appPath: DEFAULT_CHROME_APP },
@@ -99,6 +102,10 @@ export function loadConfig(dirs: Dirs): Config {
   if (Array.isArray(raw.allowedOrigins)) cfg.allowedOrigins = raw.allowedOrigins.filter((x: unknown) => typeof x === "string");
   if (typeof raw.trustForwardedFor === "boolean") cfg.trustForwardedFor = raw.trustForwardedFor;
   if (raw.limits && typeof raw.limits === "object") Object.assign(cfg.limits, raw.limits);
+  // An invalid rate limit keeps the default (no limit) instead of an unusable value.
+  if (!Number.isInteger(cfg.limits.toolCallsPerMinute) || cfg.limits.toolCallsPerMinute < 0) {
+    cfg.limits.toolCallsPerMinute = 0;
+  }
   if (Array.isArray(raw.shell) && raw.shell.every((x: unknown) => typeof x === "string")) cfg.shell = raw.shell;
   if (raw.chrome !== undefined) {
     const parsed = chromeConfigSchema.safeParse(raw.chrome);
