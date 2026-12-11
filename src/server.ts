@@ -28,7 +28,7 @@ import { type Dirs, resolveDirs } from "./paths.js";
 import { findExecutable, realExec, realSpawn, realSpawnDetached, resolveClaude } from "./platform.js";
 import { RateLimiter } from "./ratelimit.js";
 import { JobManager } from "./tools/jobs.js";
-import { HttpError, readBody, sendJson } from "./util.js";
+import { HttpError, SERVER_VERSION, readBody, sendJson } from "./util.js";
 
 const MAX_MCP_BODY = 16 * 1024 * 1024;
 const SESSION_IDLE_MS = 60 * 60 * 1000;
@@ -222,6 +222,13 @@ export function createMichelle(opts: MichelleOptions = {}): Michelle {
       return void res.end();
     }
 
+    if (p === "/healthz") {
+      // Unauthenticated on purpose, so that it reveals only that the server answers and its version.
+      if (method !== "GET" && method !== "HEAD") {
+        return sendJson(res, 405, { error: "method_not_allowed" }, { Allow: "GET, HEAD", "Cache-Control": "no-store" });
+      }
+      return sendJson(res, 200, { status: "ok", version: SERVER_VERSION }, { "Cache-Control": "no-store" });
+    }
     if (p === "/mcp") return handleMcp(req, res);
     if ((p === "/.well-known/oauth-protected-resource" || p === "/.well-known/oauth-protected-resource/mcp") && method === "GET") {
       return sendJson(res, 200, protectedResourceMetadata(ctx), { "Cache-Control": "no-store" });

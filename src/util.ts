@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import net from "node:net";
 
@@ -113,3 +114,17 @@ export class Mutex {
     return result;
   }
 }
+
+/** The version of package.json, read once; the file sits two levels above dist/src. */
+function packageVersion(): string {
+  try {
+    const file = new URL("../../package.json", import.meta.url);
+    const v = JSON.parse(fs.readFileSync(file, "utf8")).version;
+    return typeof v === "string" ? v : "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+/** The server version reported to MCP clients and by /healthz. */
+export const SERVER_VERSION = packageVersion();

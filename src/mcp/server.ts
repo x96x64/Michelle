@@ -6,9 +6,7 @@ import { macTools } from "../tools/mac.js";
 import type { ToolDef } from "../tools/registry.js";
 import { shellTools } from "../tools/shell.js";
 import { systemTools } from "../tools/system.js";
-import { sha256Hex } from "../util.js";
-
-export const SERVER_VERSION = "0.1.0";
+import { SERVER_VERSION, sha256Hex } from "../util.js";
 
 /** Every tool the server implements, including those that the configuration disables. */
 export function implementedTools(ctx: AppCtx): ToolDef[] {

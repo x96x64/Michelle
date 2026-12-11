@@ -12,7 +12,7 @@ import { findExecutable, resolveClaude } from "../src/platform.js";
 import { resolveDirs } from "../src/paths.js";
 import { openDb } from "../src/db.js";
 import { parseBattery, parseSleepInfo } from "../src/tools/system.js";
-import { FakeMac, PASSPHRASE, connectMcp, fullLogin, startTestServer } from "./helpers.js";
+import { FakeMac, McpClient, PASSPHRASE, connectMcp, fullLogin, startTestServer } from "./helpers.js";
 
 const tmp = (p: string) => fs.mkdtempSync(path.join(os.tmpdir(), p));
 
@@ -303,5 +303,44 @@ describe("truncate", () => {
     assert.deepEqual(truncate("a\u00e9b", 3), { text: "a\u00e9", truncated: true });
     assert.deepEqual(truncate("\u{1f600}\u{1f600}", 7), { text: "\u{1f600}", truncated: true });
     assert.deepEqual(truncate("\u3042\u3044", 5), { text: "\u3042", truncated: true });
+  });
+});
+
+describe("health check", () => {
+  it("GET /healthz returns only the status and the package version without authentication", async () => {
+    const env = await startTestServer();
+    try {
+      const r = await fetch(`${env.base}/healthz`);
+      assert.equal(r.status, 200);
+      assert.match(r.headers.get("content-type") ?? "", /application\/json/);
+      const pkg = JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+      assert.deepEqual(await r.json(), { status: "ok", version: pkg.version });
+      const query = await fetch(`${env.base}/healthz?x=1`);
+      assert.equal(query.status, 200);
+      const head = await fetch(`${env.base}/healthz`, { method: "HEAD" });
+      assert.equal(head.status, 200);
+      assert.equal(head.headers.get("content-type"), r.headers.get("content-type"));
+      assert.equal(head.headers.get("cache-control"), "no-store");
+      assert.equal(await head.text(), "");
+      const init = await new McpClient(env.base, (await fullLogin(env)).access_token).initialize();
+      assert.equal(init.result.serverInfo.version, pkg.version);
+    } finally {
+      await env.cleanup();
+    }
+  });
+
+  it("answers other methods with 405 and rejects a foreign Origin", async () => {
+    const env = await startTestServer();
+    try {
+      for (const method of ["POST", "PUT", "DELETE"]) {
+        const r = await fetch(`${env.base}/healthz`, { method });
+        assert.equal(r.status, 405, method);
+        assert.equal(r.headers.get("allow"), "GET, HEAD");
+      }
+      const foreign = await fetch(`${env.base}/healthz`, { headers: { Origin: "https://evil.example" } });
+      assert.equal(foreign.status, 403);
+    } finally {
+      await env.cleanup();
+    }
   });
 });
