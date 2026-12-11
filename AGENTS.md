@@ -31,6 +31,14 @@ scripts/check_commit_identities.sh
 - Keep secrets out of logs. The audit log redacts keys such as `password`, `token` and `secret`, and it stores only the length and hash of written file content.
 - Write comments and documentation in clear, formal English with ASCII quotes.
 
+## Change discipline
+
+- Prefer the most conventional, widely used solution for this stack; avoid novel patterns.
+- Keep the diff minimal: change only what the task requires; no drive-by refactors, renames, reformatting or rewrapping.
+- Match the surrounding code: naming, structure, error handling, comments and idioms of the nearest existing code win over personal preference.
+- When choices conflict, pick the option a maintainer of this repo would most likely pick, and state the trade-off briefly.
+- In Claude Code, review non-trivial changes with `/simplify` before committing.
+
 ## launchd and TCC
 
 - The LaunchAgent labels are `local.michelle.server` and `local.michelle.remote-control`, plus the optional `local.michelle.tether` (hotspot fallback, installed only when `TETHER_SSID` is set), and the bundle identifier is `local.michelle`. Do not rename them. The files in `launchd/` are templates, and `scripts/install.sh` and `scripts/michelle-setup` replace `__APP__`, `__SERVER_WORKDIR__`, `__RC_SCRIPT__`, `__HOME__`, `__RC_WORKDIR__`, `__TETHER_SCRIPT__` and `__TETHER_SSID__`.
