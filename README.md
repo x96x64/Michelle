@@ -126,7 +126,7 @@ To uninstall, run `scripts/uninstall.sh`. Each step asks first: Funnel reset, th
 
 ## Configuration
 
-Configuration lives in `~/Library/Application Support/Michelle/config.json` (port, `publicUrl`, `trustForwardedFor`, limits, `chrome`). For development, set `MICHELLE_HOME=/some/dir` to keep all data and logs under that directory instead.
+Configuration lives in `~/Library/Application Support/Michelle/config.json` (port, `publicUrl`, `trustForwardedFor`, limits, `chrome`, `tools.disabled`). For development, set `MICHELLE_HOME=/some/dir` to keep all data and logs under that directory instead.
 
 ### Registering the Connector
 

@@ -9,7 +9,7 @@ import { AuditLog, type AuditOptions } from "./audit.js";
 import { type Config, effectiveBaseUrl, loadConfig } from "./config.js";
 import type { AppCtx, Deps } from "./context.js";
 import { openDb } from "./db.js";
-import { createMcpServer } from "./mcp/server.js";
+import { createMcpServer, unknownDisabledTools } from "./mcp/server.js";
 import { ClientRegistry, type MetadataFetcher, OAuthError, defaultMetadataFetcher } from "./oauth/clients.js";
 import {
   PAGE_HEADERS,
@@ -91,6 +91,10 @@ export function createMichelle(opts: MichelleOptions = {}): Michelle {
     resource: () => `${base}/mcp`,
     log,
   };
+  const unknownDisabled = unknownDisabledTools(ctx);
+  if (unknownDisabled.length > 0) {
+    log(`Michelle ignores unknown names in tools.disabled: ${unknownDisabled.map((n) => JSON.stringify(n.slice(0, 100))).join(", ")}`);
+  }
   const sessions = new Map<string, Session>();
 
   const allowedOrigin = (origin: string): boolean => {
