@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
 ### Added
 
 - `GET /healthz` answers without authentication with `{"status":"ok","version":"<version>"}` and nothing else, so that monitors can check that the server is running. HEAD returns the same headers without a body, and other methods get status 405. The version that the server reports to MCP clients now comes from `package.json` too.
@@ -71,5 +73,6 @@ All notable changes to this project are documented in this file. The format is b
 - Discovery of Node.js 24 or later by the launcher, and overrides through `MICHELLE_NODE`, `MICHELLE_SERVER_ENTRY` and `~/Library/Application Support/Michelle/launcher.json`.
 - Documentation in `README.md` and `docs/`, and the automated tests run by `npm test`.
 
-[Unreleased]: https://github.com/x96x64/Michelle/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/x96x64/Michelle/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/x96x64/Michelle/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/x96x64/Michelle/releases/tag/v0.1.0
