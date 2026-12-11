@@ -9,8 +9,21 @@ import { systemTools } from "../tools/system.js";
 
 export const SERVER_VERSION = "0.1.0";
 
-export function allTools(ctx: AppCtx): ToolDef[] {
+/** Every tool the server implements, including those that the configuration disables. */
+export function implementedTools(ctx: AppCtx): ToolDef[] {
   return [...fileTools(ctx), ...shellTools(ctx), ...macTools(ctx), ...systemTools(ctx)];
+}
+
+/** The tools that are registered: all implemented tools except those named in `tools.disabled`. */
+export function allTools(ctx: AppCtx): ToolDef[] {
+  const disabled = new Set(ctx.config.tools.disabled);
+  return implementedTools(ctx).filter((t) => !disabled.has(t.name));
+}
+
+/** Returns the names in `tools.disabled` that match no implemented tool. */
+export function unknownDisabledTools(ctx: AppCtx): string[] {
+  const known = new Set(implementedTools(ctx).map((t) => t.name));
+  return ctx.config.tools.disabled.filter((n) => !known.has(n));
 }
 
 /** Creates an MCP server instance for one client session. Every call is audited. */

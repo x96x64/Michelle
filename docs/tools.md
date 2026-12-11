@@ -6,6 +6,13 @@ Each tool has a title and sets all four annotations explicitly. In the tables, R
 `destructiveHint`, I `idempotentHint` and OW `openWorldHint`. File tools require absolute paths and expand `~`. Michelle
 does not restrict paths, because the only user is the owner of the Mac, but every call is recorded in the audit log.
 
+## Disabling Tools
+
+The `tools.disabled` array in `config.json` lists tools that the server does not register at all, so that `tools/list`
+does not show them and a call by name fails as an unknown tool. For example, `{"tools": {"disabled": ["run_osascript",
+"kill_process"]}}` removes both tools. Names that match no tool are ignored, and the server logs them once at startup.
+A value of the wrong type is ignored as a whole, and the server starts with every tool enabled.
+
 ## Files
 
 | Tool | Purpose | RO | D | I | OW |

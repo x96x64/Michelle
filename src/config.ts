@@ -21,6 +21,8 @@ export interface Config {
   shell: string[];
   /** How start_chrome launches Google Chrome. */
   chrome: ChromeConfig;
+  /** Tool restrictions. */
+  tools: ToolsConfig;
 }
 
 export const DEFAULT_CHROME_APP = "/Applications/Google Chrome.app";
@@ -34,6 +36,15 @@ export const chromeConfigSchema = z
   .strict();
 
 export type ChromeConfig = z.infer<typeof chromeConfigSchema>;
+
+export const toolsConfigSchema = z
+  .object({
+    /** Names of tools that are not registered at all. */
+    disabled: z.array(z.string().min(1)).default([]),
+  })
+  .strict();
+
+export type ToolsConfig = z.infer<typeof toolsConfigSchema>;
 
 export const DEFAULT_PORT = 47821;
 
@@ -52,6 +63,7 @@ export function defaultConfig(): Config {
     },
     shell: ["/bin/zsh", "-lc"],
     chrome: { launch: "open", appPath: DEFAULT_CHROME_APP },
+    tools: { disabled: [] },
   };
 }
 
@@ -78,6 +90,10 @@ export function loadConfig(dirs: Dirs): Config {
     const parsed = chromeConfigSchema.safeParse(raw.chrome);
     // An invalid value keeps the defaults, like the other keys; the server must still start.
     if (parsed.success) cfg.chrome = parsed.data;
+  }
+  if (raw.tools !== undefined) {
+    const parsed = toolsConfigSchema.safeParse(raw.tools);
+    if (parsed.success) cfg.tools = parsed.data;
   }
   return cfg;
 }

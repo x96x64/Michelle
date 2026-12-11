@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- The `tools.disabled` key of `config.json` lists tools that are not registered at all, so that clients do not see them. Unknown names are ignored and logged once at startup, and an invalid value keeps every tool enabled.
+
 - The `start_job` tool accepts `env` variables, which are merged over the server environment, and `timeout_sec`, which is capped at `limits.commandMaxTimeoutSec` and terminates the job like `stop_job`; the job then has the status `timed_out`. With `stdin=true` it keeps the stdin of the job open, and the new `send_input` tool writes text to it and can close it; without the option stdin is closed as before. The audit log keeps only the names of the `env` variables and the length and hash of the input text.
 
 - The `stat_path` tool reports the type, size, octal mode, modification, change and birth times of a path, and the target of a symbolic link, without reading the file. With `follow_symlinks=true` it describes the link target instead of the link.
