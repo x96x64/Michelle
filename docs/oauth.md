@@ -8,6 +8,7 @@ scope="michelle"`.
 
 | Path | Method | Purpose |
 | ---- | ------ | ------- |
+| `/healthz` | GET, HEAD | Health check without authentication. GET returns `{"status":"ok","version":"<version>"}` and nothing else, and HEAD returns the same headers without a body; other methods get 405. |
 | `/mcp` | POST | The MCP endpoint. A Bearer token is required. |
 | `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp` | GET | Protected Resource Metadata (RFC 9728). |
 | `/.well-known/oauth-authorization-server` | GET | Authorization Server Metadata (RFC 8414), advertising S256, `authorization_code` and `refresh_token`, no client authentication and Client ID Metadata Document support. |
