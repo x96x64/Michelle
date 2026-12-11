@@ -8,7 +8,7 @@ import { after, before, describe, it } from "node:test";
 import { connectMcp, startTestServer, type McpClient, type TestEnv } from "./helpers.js";
 
 const EXPECTED_TOOLS = [
-  "read_file", "write_file", "edit_file", "list_directory", "move_path", "copy_path", "trash_path", "download_file", "upload_file", "search_files",
+  "read_file", "write_file", "edit_file", "list_directory", "move_path", "copy_path", "trash_path", "download_file", "upload_file", "search_files", "stat_path",
   "run_command", "start_job", "get_job_output", "stop_job", "list_jobs", "claude_run", "claude_job_result",
   "remote_control_status", "remote_control_start", "remote_control_restart", "remote_control_stop",
   "take_screenshot", "get_clipboard", "set_clipboard", "open_target", "start_chrome",
@@ -100,6 +100,29 @@ describe("file tools (real, in a temp directory)", () => {
   after(async () => {
     fs.rmSync(dir, { recursive: true, force: true });
     await env.cleanup();
+  });
+
+  it("stat_path describes files, directories and symlinks, and reports a missing path as an error", async () => {
+    const f = path.join(dir, "stat.txt");
+    fs.writeFileSync(f, "hello");
+    fs.chmodSync(f, 0o640);
+    const r = parse(await mcp.callText("stat_path", { path: f }));
+    assert.equal(r.type, "file");
+    assert.equal(r.size, 5);
+    assert.equal(r.mode, "0640");
+    for (const k of ["mtime", "ctime", "birthtime"]) assert.equal(new Date(r[k]).toISOString(), r[k]);
+    assert.equal(parse(await mcp.callText("stat_path", { path: dir })).type, "directory");
+    const link = path.join(dir, "stat-link");
+    fs.symlinkSync(f, link);
+    const l = parse(await mcp.callText("stat_path", { path: link }));
+    assert.equal(l.type, "symlink");
+    assert.equal(l.link_target, f);
+    const followed = parse(await mcp.callText("stat_path", { path: link, follow_symlinks: true }));
+    assert.equal(followed.type, "file");
+    assert.equal(followed.link_target, undefined);
+    const miss = await mcp.call("stat_path", { path: path.join(dir, "missing") });
+    assert.equal(miss.isError, true);
+    assert.match(miss.content[0].text, /ENOENT/);
   });
 
   it("write_file, read_file with line range, edit_file", async () => {

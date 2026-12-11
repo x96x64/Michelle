@@ -47,6 +47,33 @@ export function fileTools(ctx: AppCtx): ToolDef[] {
       },
     },
     {
+      name: "stat_path",
+      title: "Stat path",
+      description:
+        "Return the type (file, directory, symlink or other), size, octal mode and timestamps of a path. "
+        + "Symbolic links are described as links, with their target, unless follow_symlinks=true.",
+      inputSchema: {
+        path: z.string().describe("Absolute path (~ allowed)"),
+        follow_symlinks: z.boolean().optional().describe("Describe the link target instead of the link (default false)"),
+      },
+      annotations: ann(true, false, true),
+      async handler(a: { path: string; follow_symlinks?: boolean }): Promise<ToolResult> {
+        const p = absPath(a.path);
+        const st = a.follow_symlinks ? await fs.stat(p) : await fs.lstat(p);
+        const type = st.isSymbolicLink() ? "symlink" : st.isDirectory() ? "directory" : st.isFile() ? "file" : "other";
+        return json({
+          path: p,
+          type,
+          size: st.size,
+          mode: (st.mode & 0o7777).toString(8).padStart(4, "0"),
+          mtime: st.mtime.toISOString(),
+          ctime: st.ctime.toISOString(),
+          birthtime: st.birthtime.toISOString(),
+          ...(type === "symlink" ? { link_target: await fs.readlink(p) } : {}),
+        });
+      },
+    },
+    {
       name: "write_file",
       title: "Write file",
       description: "Write a text file. Overwriting an existing file requires overwrite=true. Parent directories are created.",

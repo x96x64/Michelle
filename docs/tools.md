@@ -11,6 +11,7 @@ does not restrict paths, because the only user is the owner of the Mac, but ever
 | Tool | Purpose | RO | D | I | OW |
 | ---- | ------- | -- | - | - | -- |
 | `read_file` | Read text, optionally a range of lines | true | false | true | false |
+| `stat_path` | Report the type, size, octal mode, timestamps and symlink target of a path; `follow_symlinks` describes the target instead | true | false | true | false |
 | `write_file` | Write a file; replacing an existing file needs `overwrite: true` | false | true | true | false |
 | `edit_file` | Replace a unique string | false | true | false | false |
 | `list_directory` | List a directory with limits on depth and count | true | false | true | false |
