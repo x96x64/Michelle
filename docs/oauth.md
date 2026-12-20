@@ -30,9 +30,17 @@ scope="michelle"`.
   the old one. When an invalidated refresh token is used again, the whole token family is revoked.
 - An authorization code lasts 60 seconds and can be used once.
 - There is a single scope, `michelle`.
-- Redirect URIs must match one of `https://claude.ai/api/mcp/auth_callback`, `https://claude.com/api/mcp/auth_callback`,
-  `http://localhost:<port>/callback` and `http://127.0.0.1:<port>/callback`. The comparison is exact, and only the port
-  of the loopback addresses may vary.
+- Redirect URIs must match one of the following. The comparison is exact, and only the port of the loopback addresses
+  may vary.
+  - Claude: `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`.
+  - ChatGPT and Codex: `https://chatgpt.com/connector_platform_oauth_redirect`, which ChatGPT uses because the server
+    returns `iss`, and `https://chatgpt.com/connector/oauth/<id>`, its callback-specific form.
+  - The Gemini app: `https://oauth-redirect.googleusercontent.com/r/<id>` and `/a/<id>`, and the same paths on
+    `oauth-redirect-sandbox.googleusercontent.com` and `oauth-redirect-test.googleusercontent.com`, which are the six
+    redirect URIs that Google lists for connected apps.
+  - Antigravity: `https://antigravity.google/oauth-callback`.
+  - Command-line clients: `http://localhost:<port>/callback`, `http://127.0.0.1:<port>/callback` and the same two hosts
+    with the path `/oauth/callback`, which the Gemini CLI uses.
 - For a Client ID Metadata Document, the server fetches the document from the `client_id` URL (HTTPS only, at most 64
   KiB, a 5 second timeout, and no connection to private addresses), requires that its `client_id` matches, and applies
   the same redirect URI allow list.

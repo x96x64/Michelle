@@ -78,6 +78,39 @@ describe("redirect allowlist unit", () => {
       assert.equal(isAllowedRedirectUri(u), true, u);
     }
     for (const u of [
+      "https://chatgpt.com/connector_platform_oauth_redirect",
+      "https://chatgpt.com/connector/oauth/6mt_L_yi2KyC",
+      "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-example",
+      "https://oauth-redirect.googleusercontent.com/a/abc-123",
+      "https://oauth-redirect-sandbox.googleusercontent.com/r/abc",
+      "https://oauth-redirect-test.googleusercontent.com/a/abc",
+      "https://antigravity.google/oauth-callback",
+      "http://localhost:7777/oauth/callback",
+      "http://127.0.0.1:7777/oauth/callback",
+    ]) {
+      assert.equal(isAllowedRedirectUri(u), true, u);
+    }
+    for (const u of [
+      "https://chatgpt.com/connector/oauth/",
+      "https://chatgpt.com/connector/oauth/a/b",
+      "https://chatgpt.com/connector/oauth/..",
+      "https://chatgpt.com/connector_platform_oauth_redirect?x=1",
+      "https://chatgpt.com/connector_platform_oauth_redirect/x",
+      "https://chatgpt.com.evil.example/connector_platform_oauth_redirect",
+      "http://chatgpt.com/connector_platform_oauth_redirect",
+      "https://oauth-redirect.googleusercontent.com/r/..",
+      "https://oauth-redirect.googleusercontent.com/x/abc",
+      "https://oauth-redirect.googleusercontent.com/r/a/b",
+      "https://oauth-redirect.googleusercontent.com/r/abc?x=1",
+      "https://oauth-redirect.googleusercontent.com.evil.example/r/abc",
+      "https://evil.googleusercontent.com/r/abc",
+      "https://oauth-redirect.googleusercontent.com:8443/r/abc",
+      "http://localhost:1234/oauth/callback/x",
+      "http://localhost:1234/oauth-callback",
+    ]) {
+      assert.equal(isAllowedRedirectUri(u), false, u);
+    }
+    for (const u of [
       "https://claude.ai/api/mcp/auth_callback/x", "https://claude.ai/api/mcp/auth_callback?x=1", "https://evil.com/callback", "http://localhost:1234/other",
       "http://localhost:1234/callback?x=1", "https://localhost:1234/callback", "http://localhost.evil.com/callback", "http://user@localhost/callback",
       "http://[::1]:1/callback", "javascript:alert(1)", "", "http://claude.ai/api/mcp/auth_callback",
@@ -137,6 +170,34 @@ describe("redirect_uri enforcement (DCR, CIMD, authorize)", () => {
   it("DCR accepts allowed URIs", async () => {
     for (const uri of ["https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback", "http://127.0.0.1:9999/callback"]) {
       assert.ok(await register(env.base, uri));
+    }
+  });
+
+  it("DCR and sign-in accept the redirect URIs of ChatGPT, Gemini and the Gemini CLI", async () => {
+    const uris = [
+      "https://chatgpt.com/connector_platform_oauth_redirect",
+      "https://chatgpt.com/connector/oauth/6mt_L_yi2KyC",
+      "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-example",
+      "http://localhost:7777/oauth/callback",
+    ];
+    // Register the six relay URIs that Google lists for connected apps together.
+    const gemini = ["r", "a"].flatMap((k) =>
+      ["", "-sandbox", "-test"].map((e) => `https://oauth-redirect${e}.googleusercontent.com/${k}/abc`));
+    const reg = await fetch(`${env.base}/oauth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ client_name: "Gemini", redirect_uris: gemini }),
+    });
+    assert.equal(reg.status, 201);
+    for (const uri of uris) {
+      const id = await register(env.base, uri);
+      const a = await authorize(env, id, { challenge: pkce().challenge, redirect: uri, state: "s1" });
+      assert.equal(a.status, 302, uri);
+      const loc = new URL(a.location!);
+      assert.equal(`${loc.origin}${loc.pathname}`, uri);
+      assert.ok(a.code, uri);
+      assert.equal(loc.searchParams.get("state"), "s1");
+      assert.equal(loc.searchParams.get("iss"), env.base);
     }
   });
 

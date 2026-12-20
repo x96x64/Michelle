@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- The redirect URI allow list now accepts the callbacks of ChatGPT and Codex, of the Gemini app, of Antigravity and of the Gemini CLI (`/oauth/callback` on the loopback addresses), so that Michelle can be added as a custom MCP app in ChatGPT and Gemini and used from the command-line clients. The list is documented in `docs/oauth.md`.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
