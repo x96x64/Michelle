@@ -75,20 +75,37 @@ export class TokenStore {
     };
   }
 
-  issue(p: { clientId: string; familyId: string; resource: string; scope: string }): IssuedTokens {
+  /** Issues an access token and a refresh token, or only an access token when `keepRefreshToken` is given. */
+  issue(p: {
+    clientId: string;
+    familyId: string;
+    resource: string;
+    scope: string;
+    keepRefreshToken?: string;
+  }): IssuedTokens {
     const access = randomToken();
-    const refresh = randomToken();
+    const refresh = p.keepRefreshToken ?? randomToken();
     const now = this.now();
     const ins = this.db.prepare("INSERT INTO tokens (hash, kind, client_id, family_id, resource, scope, expires_at) VALUES (?,?,?,?,?,?,?)");
     ins.run(sha256Hex(access), "access", p.clientId, p.familyId, p.resource, p.scope, now + ACCESS_TTL_MS);
-    ins.run(sha256Hex(refresh), "refresh", p.clientId, p.familyId, p.resource, p.scope, now + REFRESH_TTL_MS);
+    if (!p.keepRefreshToken) {
+      ins.run(sha256Hex(refresh), "refresh", p.clientId, p.familyId, p.resource, p.scope, now + REFRESH_TTL_MS);
+    }
     this.db.prepare("DELETE FROM tokens WHERE expires_at < ? AND kind = 'access'").run(now - 86_400_000);
     this.prune();
     return { access_token: access, token_type: "Bearer", expires_in: ACCESS_TTL_MS / 1000, refresh_token: refresh, scope: p.scope };
   }
 
-  /** Rotates a refresh token. Reuse of a used token revokes the entire family. */
-  rotate(refreshToken: string, clientId: string, resource: string): { ok: true; tokens: IssuedTokens } | { ok: false } {
+  /**
+   * Rotates a refresh token. Reuse of a used token revokes the entire family. With `keep`, the refresh token is
+   * not rotated: it stays valid, its lifetime restarts, and only a new access token is issued.
+   */
+  rotate(
+    refreshToken: string,
+    clientId: string,
+    resource: string,
+    keep = false,
+  ): { ok: true; tokens: IssuedTokens } | { ok: false } {
     const h = sha256Hex(refreshToken);
     const row = this.db.prepare("SELECT * FROM tokens WHERE hash = ? AND kind = 'refresh'").get(h) as any;
     if (!row || row.client_id !== clientId) return { ok: false };
@@ -97,6 +114,11 @@ export class TokenStore {
       return { ok: false };
     }
     if (row.expires_at < this.now() || row.resource !== resource) return { ok: false };
+    if (keep) {
+      this.db.prepare("UPDATE tokens SET expires_at = ? WHERE hash = ?").run(this.now() + REFRESH_TTL_MS, h);
+      const { family_id: familyId, scope } = row;
+      return { ok: true, tokens: this.issue({ clientId, familyId, resource, scope, keepRefreshToken: refreshToken }) };
+    }
     const res = this.db.prepare("UPDATE tokens SET used = 1 WHERE hash = ? AND used = 0").run(h);
     if (res.changes !== 1) return { ok: false };
     return { ok: true, tokens: this.issue({ clientId, familyId: row.family_id, resource: row.resource, scope: row.scope }) };

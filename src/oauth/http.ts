@@ -4,7 +4,7 @@ import type { AppCtx } from "../context.js";
 import { HttpError, Mutex, randomToken, readBody, safeEqual, sendJson, sha256B64Url } from "../util.js";
 import { OAuthError } from "./clients.js";
 import { hasPassphrase, checkPassphrase } from "./passphrase.js";
-import { isAllowedRedirectUri } from "./redirect.js";
+import { isAllowedRedirectUri, isGoogleRedirectUri } from "./redirect.js";
 import { SCOPE } from "./tokens.js";
 
 const passphraseGate = new Mutex();
@@ -305,7 +305,9 @@ export async function handleToken(ctx: AppCtx, req: IncomingMessage, res: Server
   if (grant === "refresh_token") {
     const rt = f.get("refresh_token") ?? "";
     if (!rt) return oauthError(res, 400, "invalid_request", "refresh_token is required");
-    const r = ctx.tokens.rotate(rt, clientId, resource);
+    // Google's guide for connected apps asks for refresh tokens that are not rotated, so Gemini clients keep theirs.
+    const keep = ctx.registry.get(clientId)?.redirect_uris.every(isGoogleRedirectUri) ?? false;
+    const r = ctx.tokens.rotate(rt, clientId, resource, keep);
     if (!r.ok) return oauthError(res, 400, "invalid_grant", "Invalid, expired or revoked refresh token");
     return sendJson(res, 200, r.tokens, NO_STORE);
   }

@@ -363,6 +363,59 @@ describe("refresh rotation and reuse detection", () => {
     assert.equal((await mcp(r1.body.access_token)).status, 401);
   });
 
+  it("keeps the refresh token of a Gemini client, restarts its lifetime and still honors revocation", async () => {
+    const redirect = "https://oauth-redirect.googleusercontent.com/r/abc";
+    const resource = `${env.base}/mcp`;
+    const login = async () => {
+      const id = await register(env.base, redirect, "Gemini");
+      const { verifier, challenge } = pkce();
+      const a = await authorize(env, id, { challenge, redirect });
+      const t = await tokenRequest(env.base, {
+        grant_type: "authorization_code",
+        code: a.code!,
+        code_verifier: verifier,
+        client_id: id,
+        redirect_uri: redirect,
+        resource,
+      });
+      assert.equal(t.status, 200);
+      return { clientId: id, refreshToken: t.body.refresh_token as string };
+    };
+    const refresh = (l: { clientId: string; refreshToken: string }) =>
+      tokenRequest(env.base, {
+        grant_type: "refresh_token",
+        refresh_token: l.refreshToken,
+        client_id: l.clientId,
+        resource,
+      });
+    const mcp = (t: string) =>
+      fetch(`${env.base}/mcp`, { method: "POST", headers: { Authorization: `Bearer ${t}` }, body: "{}" });
+    const first = await login();
+    // Three refreshes 20 days apart: the token outlives its original 30 days because each use restarts the lifetime.
+    for (let i = 0; i < 3; i++) {
+      env.clock.t += 20 * 24 * 3600_000;
+      const r = await refresh(first);
+      assert.equal(r.status, 200);
+      assert.equal(r.body.refresh_token, first.refreshToken);
+      assert.notEqual((await mcp(r.body.access_token)).status, 401);
+    }
+    const count = env.m.ctx.db
+      .prepare("SELECT COUNT(*) AS n FROM tokens WHERE kind = 'refresh' AND client_id = ?")
+      .get(first.clientId) as { n: number };
+    assert.equal(count.n, 1);
+    const revoke = await fetch(`${env.base}/oauth/revoke`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token: first.refreshToken, client_id: first.clientId }),
+    });
+    assert.equal(revoke.status, 200);
+    assert.equal((await refresh(first)).body.error, "invalid_grant");
+    // An unused token still expires after 30 days.
+    const second = await login();
+    env.clock.t += 31 * 24 * 3600_000;
+    assert.equal((await refresh(second)).body.error, "invalid_grant");
+  });
+
   it("refresh requires resource and a matching client", async () => {
     const tk = await fullLogin(env);
     const noRes = await tokenRequest(env.base, { grant_type: "refresh_token", refresh_token: tk.refresh_token, client_id: tk.clientId });

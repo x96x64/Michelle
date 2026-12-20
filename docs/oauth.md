@@ -28,6 +28,10 @@ scope="michelle"`.
   revocation takes effect immediately.
 - An access token lasts 30 minutes and a refresh token 30 days. Each refresh issues a new refresh token and invalidates
   the old one. When an invalidated refresh token is used again, the whole token family is revoked.
+- Gemini is the exception. Google's guide for connected apps asks authorization servers not to rotate refresh tokens, so
+  for a client whose redirect URIs all belong to Google, a refresh returns the same refresh token and restarts its 30
+  days. Reuse detection does not apply to these clients. Revocation, `michelle clients remove` and `michelle tokens
+  revoke-all` withdraw their tokens like those of any other client.
 - An authorization code lasts 60 seconds and can be used once.
 - There is a single scope, `michelle`.
 - Redirect URIs must match one of the following. The comparison is exact, and only the port of the loopback addresses
