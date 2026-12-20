@@ -8,6 +8,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - The redirect URI allow list now accepts the callbacks of ChatGPT and Codex, of the Gemini app, of Antigravity and of the Gemini CLI (`/oauth/callback` on the loopback addresses), so that Michelle can be added as a custom MCP app in ChatGPT and Gemini and used from the command-line clients. The list is documented in `docs/oauth.md`.
 
+- The README describes how to add Michelle to ChatGPT, Codex, Gemini, Antigravity and the Gemini CLI, and how to limit the tools that other clients can call.
+
 ### Changed
 
 - Refresh tokens of Gemini clients, which are the clients whose redirect URIs all belong to Google, are no longer rotated, because Google asks authorization servers to return the same refresh token. Each refresh restarts the 30 days of the token, and every other client still gets a new refresh token with reuse detection.

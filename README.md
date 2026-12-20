@@ -10,7 +10,7 @@
 Michelle makes a Mac reachable from your phone in two ways.
 
 - **Remote Control**: a LaunchAgent keeps `claude remote-control` running, so you can start Claude Code sessions on the Mac from the Claude app.
-- **Remote MCP server**: a small HTTP server exposes tools (files, shell, jobs, screenshots, clipboard, system status and more) to claude.ai, the Claude apps and Claude Duet. It is published with Tailscale Funnel and protected by OAuth 2.1 with a passphrase you set on the Mac.
+- **Remote MCP server**: a small HTTP server exposes tools (files, shell, jobs, screenshots, clipboard, system status and more) to claude.ai, the Claude apps, Claude Duet, ChatGPT and Gemini. It is published with Tailscale Funnel and protected by OAuth 2.1 with a passphrase you set on the Mac.
 
 Everything runs as your user. Treat the passphrase like a login to your Mac.
 
@@ -143,6 +143,18 @@ Then run `/mcp` inside Claude Code and authenticate.
 ### Using Michelle from Claude Duet
 
 [Claude Duet](https://claude.com/product/claude-duet) uses the connectors of your Claude account, so after you add Michelle on claude.ai as described above, Duet can call its tools without further setup, from the Duet app on iOS or Android and from Duet on the web, including on the Mac itself. Duet runs on a virtual machine in Anthropic's cloud and cannot see the files on your Mac by itself; it reaches the Mac only through Michelle, so the Mac must be awake and online when Duet calls a tool. Duet can act on its own initiative, without a message from you, and it can use every Michelle tool, including `run_command` and the file tools. Its calls appear in `~/Library/Logs/Michelle/audit.log` under the same client name as calls from claude.ai. Disconnecting the connector on claude.ai or revoking the tokens with `michelle passphrase set --revoke-tokens` withdraws its access, and that of claude.ai and the Claude apps as well.
+
+### Using Michelle from ChatGPT and Codex
+
+ChatGPT can use Michelle as a custom MCP app. In ChatGPT, turn on Developer mode under Settings, Apps, Advanced settings, create an app, enter `https://<machine>.<tailnet>.ts.net/mcp` as the server URL, choose OAuth for the authentication and approve the sign-in page with your passphrase. ChatGPT calls Michelle from OpenAI's servers, so it needs the public Funnel URL, as claude.ai does. Whether ChatGPT offers write tools such as `run_command` depends on your plan and on the settings of your workspace, and it may ask you to confirm an action first; keep that confirmation on, because the tools can change anything your user account can. Michelle accepts the callbacks that OpenAI documents for ChatGPT and Codex, so Codex can sign in to the same URL from its MCP configuration.
+
+### Using Michelle from Gemini, Antigravity, and the Gemini CLI
+
+In the Gemini web app at gemini.google.com, open Settings, Connected Apps, choose Add a custom app under Custom apps, enter `https://<machine>.<tailnet>.ts.net/mcp` and approve the sign-in page with your passphrase. Google offers custom apps only in English, only in the Gemini web and mobile apps, and only with chat history turned on, and its help pages limit them to adult accounts in the United States, so the option may be missing for your account. Google's guide for connected apps asks for refresh tokens that are not rotated, so Michelle keeps the refresh token of a Gemini client and restarts its 30 days on every use; to end the connection, remove the app in Gemini or run `michelle clients remove`. Antigravity and the Gemini CLI add Michelle to their own MCP configuration as a remote server with the same URL, and Michelle accepts their callbacks.
+
+### Limiting What Other Clients Can Do
+
+Every client that signs in with your passphrase can call every registered tool, whichever service it comes from, and each call is written to `~/Library/Logs/Michelle/audit.log` under the name that the client registered. The key `tools.disabled` of `config.json` removes tools for all clients at once, so it cannot give one client fewer tools than another. The tools `claude_run`, `claude_job_result`, `remote_control_start`, `remote_control_stop`, `remote_control_restart`, `remote_control_status` and `start_chrome` are made for Claude, and you can list them there when you use Michelle only from other services. Revoke a single client with `michelle clients remove`, or all of them with `michelle tokens revoke-all`.
 
 ### Using Remote Control from Your Phone
 
