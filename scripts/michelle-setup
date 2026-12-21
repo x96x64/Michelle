@@ -74,7 +74,7 @@ setup() {
 
   cat <<MSG
 Next: run 'michelle passphrase set' (make sure ~/.local/bin is on your PATH and node 24 is installed),
-then see https://github.com/x96x64/Michelle#readme (Tailscale, permissions, registering the connector).
+then see https://github.com/x96x64/Michelle#readme (Tailscale, permissions, connecting clients).
 MSG
 }
 

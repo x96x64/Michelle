@@ -14,6 +14,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - Refresh tokens of Gemini clients, which are the clients whose redirect URIs all belong to Google, are no longer rotated, because Google asks authorization servers to return the same refresh token. Each refresh restarts the 30 days of the token, and every other client still gets a new refresh token with reuse detection.
 
+- The messages at the end of `scripts/install.sh`, `michelle-setup` and the installer package now refer to connecting clients, because the README section on registering the connector is now titled by the clients it covers.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

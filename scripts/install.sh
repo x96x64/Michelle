@@ -81,5 +81,5 @@ if [ -f "$LA/local.michelle.tether.plist" ] && ask "Start the hotspot fallback a
 fi
 
 cat <<MSG
-Next: run 'michelle passphrase set', then see README.md (Tailscale, permissions, registering the connector).
+Next: run 'michelle passphrase set', then see README.md (Tailscale, permissions, connecting clients).
 MSG
