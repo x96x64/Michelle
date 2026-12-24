@@ -87,6 +87,8 @@ describe("redirect allowlist unit", () => {
       "https://antigravity.google/oauth-callback",
       "http://localhost:7777/oauth/callback",
       "http://127.0.0.1:7777/oauth/callback",
+      "https://www.cursor.com/agents/mcp/oauth/callback",
+      "http://localhost:8787/callback",
     ]) {
       assert.equal(isAllowedRedirectUri(u), true, u);
     }
@@ -107,6 +109,9 @@ describe("redirect allowlist unit", () => {
       "https://oauth-redirect.googleusercontent.com:8443/r/abc",
       "http://localhost:1234/oauth/callback/x",
       "http://localhost:1234/oauth-callback",
+      "https://cursor.com/agents/mcp/oauth/callback",
+      "https://www.cursor.com/agents/mcp/oauth/callback/x",
+      "http://www.cursor.com/agents/mcp/oauth/callback",
     ]) {
       assert.equal(isAllowedRedirectUri(u), false, u);
     }
@@ -198,6 +203,24 @@ describe("redirect_uri enforcement (DCR, CIMD, authorize)", () => {
       assert.ok(a.code, uri);
       assert.equal(loc.searchParams.get("state"), "s1");
       assert.equal(loc.searchParams.get("iss"), env.base);
+    }
+  });
+
+  it("DCR and sign-in accept the two redirect URIs that Grok Build registers together", async () => {
+    const uris = ["http://localhost:8787/callback", "https://www.cursor.com/agents/mcp/oauth/callback"];
+    const reg = await fetch(`${env.base}/oauth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ client_name: "Grok Build", redirect_uris: uris }),
+    });
+    assert.equal(reg.status, 201);
+    const id = ((await reg.json()) as any).client_id;
+    for (const uri of uris) {
+      const a = await authorize(env, id, { challenge: pkce().challenge, redirect: uri, state: "s1" });
+      assert.equal(a.status, 302, uri);
+      const loc = new URL(a.location!);
+      assert.equal(`${loc.origin}${loc.pathname}`, uri);
+      assert.ok(a.code, uri);
     }
   });
 

@@ -3,6 +3,7 @@ const FIXED = new Set([
   "https://claude.com/api/mcp/auth_callback",
   "https://chatgpt.com/connector_platform_oauth_redirect",
   "https://antigravity.google/oauth-callback",
+  "https://www.cursor.com/agents/mcp/oauth/callback",
 ]);
 
 /** ChatGPT uses a callback-specific URI when the authorization server does not return `iss`. */
@@ -12,7 +13,7 @@ const CHATGPT_CALLBACK = /^https:\/\/chatgpt\.com\/connector\/oauth\/(?!\.+$)[A-
 const GOOGLE_RELAY =
   /^https:\/\/oauth-redirect(-sandbox|-test)?\.googleusercontent\.com\/[ra]\/(?!\.+$)[A-Za-z0-9._~-]{1,256}$/;
 
-/** The callback paths of Claude Code, Codex and the Gemini CLI on the loopback interface. */
+/** The callback paths of Claude Code, Codex, the Gemini CLI and Grok Build on the loopback interface. */
 const LOOPBACK_PATHS = new Set(["/callback", "/oauth/callback"]);
 
 /** True for the redirect URIs of the Gemini connected apps platform. */
