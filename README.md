@@ -10,7 +10,7 @@
 Michelle makes a Mac reachable from your phone in two ways.
 
 - **Remote Control**: a LaunchAgent keeps `claude remote-control` running, so you can start Claude Code sessions on the Mac from the Claude app.
-- **Remote MCP server**: a small HTTP server exposes tools (files, shell, jobs, screenshots, clipboard, system status and more) to claude.ai, the Claude apps, Claude Duet, ChatGPT and Gemini. It is published with Tailscale Funnel and protected by OAuth 2.1 with a passphrase you set on the Mac.
+- **Remote MCP server**: a small HTTP server exposes tools (files, shell, jobs, screenshots, clipboard, system status and more) to claude.ai, the Claude apps, Claude Duet, ChatGPT, Gemini and Grok Build. It is published with Tailscale Funnel and protected by OAuth 2.1 with a passphrase you set on the Mac.
 
 Everything runs as your user. Treat the passphrase like a login to your Mac.
 
@@ -149,6 +149,22 @@ ChatGPT calls Michelle from OpenAI's servers, so it needs the public Funnel URL,
 In the Gemini web app at gemini.google.com, open Settings, Connected Apps, choose Add a custom app under Custom apps, enter `https://<machine>.<tailnet>.ts.net/mcp` as the URL and approve the sign-in page by typing your passphrase. In Antigravity and the Gemini CLI, add the server to the MCP configuration as a remote server with the same URL and sign in on the same page, because Michelle accepts their callbacks.
 
 Gemini offers custom apps only in English, only in the Gemini web and mobile apps, and only with chat history turned on, and its help pages limit them to adult accounts in the United States, so the option may be missing for your account. Google's guide for connected apps asks for refresh tokens that are not rotated, so Michelle keeps the refresh token of a Gemini client and restarts its 30 days on every use. To end the connection, remove the app in Gemini, or find the client with `michelle clients list` and remove it with `michelle clients remove`.
+
+### Using Michelle from Grok Build
+
+In the Grok Build desktop app, create or edit `~/.cursor/mcp.json` so that it contains the server below, then open the MCP settings, start the sign-in for `michelle` and approve the sign-in page by typing your passphrase. The Grok Build terminal UI reads the same file, and `grok mcp add --transport http michelle https://<machine>.<tailnet>.ts.net/mcp` writes it as well.
+
+```json
+{
+  "mcpServers": {
+    "michelle": {
+      "url": "https://<machine>.<tailnet>.ts.net/mcp"
+    }
+  }
+}
+```
+
+The desktop app registers `http://localhost:8787/callback` together with `https://www.cursor.com/agents/mcp/oauth/callback`, and Michelle accepts both. Hosted Cloud Agents do not read `~/.cursor/mcp.json`; add the same URL in the Grok Build web app. Grok Build Remote Control is a separate feature of the terminal UI (`/remote`) and is not started or managed by Michelle. To end the connection, find the client with `michelle clients list` and remove it with `michelle clients remove`.
 
 ### Limiting What Other Clients Can Do
 
