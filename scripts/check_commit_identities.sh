@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails when a commit in the given revision range (default: HEAD) names the maintainer as author, committer, or in a
-# Co-authored-by or Signed-off-by trailer. The maintainer's own work is committed as Claude so that the maintainer
+# Co-authored-by or Signed-off-by trailer. The maintainer's own work is committed as Claude or as Grok so that the maintainer
 # never appears in the contributor list of the repository page; other contributors commit under their own names and
 # are not checked. See AGENTS.md.
 #
