@@ -3,12 +3,13 @@
 ## Overview
 
 Michelle has two independent parts that share one repository. The first keeps Claude Code Remote Control running on the
-Mac, and the second is a remote MCP server that exposes tools to claude.ai and the Claude apps. Each part runs as its
-own LaunchAgent, so one can stop while the other keeps working, and the server can inspect and restart Remote Control
-through `launchctl`.
+Mac, and the second is a remote MCP server that exposes tools to claude.ai, the Claude apps, ChatGPT, Gemini, Grok
+Build and other MCP clients. Each part runs as its own LaunchAgent, so one can stop while the other keeps working, and
+the server can inspect and restart Remote Control through `launchctl`.
 
 ```text
 Claude app or claude.ai --HTTPS--> Tailscale Funnel (https://<machine>.<tailnet>.ts.net)
+ChatGPT, Gemini, Grok Build ------HTTPS--^         |
 Claude Code on another machine --HTTPS--^         |
                                                   v http://127.0.0.1:47821
                               Michelle.app (Swift launcher, the target of TCC grants)

@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Michelle is a remote MCP server and a Remote Control launcher for macOS. A small Node.js 24 HTTP server written in TypeScript exposes tools (files, shell, jobs, screenshots, clipboard, system status and more) to claude.ai and the Claude apps behind Tailscale Funnel, protected by OAuth 2.1 with a passphrase. A Swift launcher app (`Michelle.app`) starts the server so that macOS grants privacy permissions to one named program, and two LaunchAgents keep the server and `claude remote-control` running. Work in this repository and do not create a nested project directory. The documentation is in `README.md` and `docs/`.
+Michelle is a remote MCP server and a Remote Control launcher for macOS. A small Node.js 24 HTTP server written in TypeScript exposes tools (files, shell, jobs, screenshots, clipboard, system status and more) to claude.ai, the Claude apps, ChatGPT, Gemini, Grok Build and other MCP clients behind Tailscale Funnel, protected by OAuth 2.1 with a passphrase. A Swift launcher app (`Michelle.app`) starts the server so that macOS grants privacy permissions to one named program, and two LaunchAgents keep the server and `claude remote-control` running. Work in this repository and do not create a nested project directory. The documentation is in `README.md` and `docs/`.
 
 ## Setup
 

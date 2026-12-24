@@ -2,8 +2,9 @@
 
 ## Why Funnel
 
-Remote Control needs only outbound connections, but claude.ai and the Claude apps must reach the MCP server from the
-internet. Michelle listens on `127.0.0.1` only and uses Tailscale Funnel to publish that port over HTTPS at
+Remote Control needs only outbound connections, but claude.ai, the Claude apps, ChatGPT, Gemini, Grok Build and other
+MCP clients must reach the MCP server from the internet. Michelle listens on `127.0.0.1` only and uses Tailscale
+Funnel to publish that port over HTTPS at
 `https://<machine>.<tailnet>.ts.net`. Anyone on the internet can request that URL, so the OAuth sign-in is the only
 barrier, and the public name is also recorded in Certificate Transparency logs even if you rename the machine later.
 
