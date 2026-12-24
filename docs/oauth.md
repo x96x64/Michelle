@@ -43,6 +43,8 @@ scope="michelle"`.
     `oauth-redirect-sandbox.googleusercontent.com` and `oauth-redirect-test.googleusercontent.com`, which are the six
     redirect URIs that Google lists for connected apps.
   - Antigravity: `https://antigravity.google/oauth-callback`.
+  - Grok Build: `https://www.cursor.com/agents/mcp/oauth/callback`. The desktop app registers this URI together with
+    `http://localhost:8787/callback`, which the loopback rule below already accepts.
   - Command-line clients: `http://localhost:<port>/callback`, `http://127.0.0.1:<port>/callback` and the same two hosts
     with the path `/oauth/callback`, which the Gemini CLI uses.
 - For a Client ID Metadata Document, the server fetches the document from the `client_id` URL (HTTPS only, at most 64

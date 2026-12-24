@@ -10,6 +10,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - The README describes how to add Michelle to ChatGPT, Codex, Gemini, Antigravity and the Gemini CLI, and how to limit the tools that other clients can call.
 
+- The redirect URI allow list now accepts `https://www.cursor.com/agents/mcp/oauth/callback`, which the Grok Build desktop app registers together with its loopback callback, so that Grok Build can sign in. The list is documented in `docs/oauth.md`.
+
 ### Changed
 
 - Refresh tokens of Gemini clients, which are the clients whose redirect URIs all belong to Google, are no longer rotated, because Google asks authorization servers to return the same refresh token. Each refresh restarts the 30 days of the token, and every other client still gets a new refresh token with reuse detection.
