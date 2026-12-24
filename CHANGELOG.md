@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-24
+
 ### Added
 
 - The redirect URI allow list now accepts the callbacks of ChatGPT and Codex, of the Gemini app, of Antigravity and of the Gemini CLI (`/oauth/callback` on the loopback addresses), so that Michelle can be added as a custom MCP app in ChatGPT and Gemini and used from the command-line clients. The list is documented in `docs/oauth.md`.
@@ -89,6 +91,7 @@ All notable changes to this project are documented in this file. The format is b
 - Discovery of Node.js 24 or later by the launcher, and overrides through `MICHELLE_NODE`, `MICHELLE_SERVER_ENTRY` and `~/Library/Application Support/Michelle/launcher.json`.
 - Documentation in `README.md` and `docs/`, and the automated tests run by `npm test`.
 
-[Unreleased]: https://github.com/x96x64/Michelle/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/x96x64/Michelle/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/x96x64/Michelle/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/x96x64/Michelle/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/x96x64/Michelle/releases/tag/v0.1.0
